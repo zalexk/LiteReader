@@ -1,0 +1,85 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  release:
+    name: Build and publish release
+    runs-on: windows-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Verify tag matches AssemblyInfo version
+        if: startsWith(github.ref, 'refs/tags/')
+        shell: pwsh
+        run: |
+          $tagVersion = "$env:GITHUB_REF_NAME".TrimStart('v').Split('-')[0]
+          $text = Get-Content -Raw src\AssemblyInfo.cs
+          if ($text -notmatch 'AssemblyVersion\("([0-9]+\.[0-9]+\.[0-9]+)') {
+            throw 'Could not read AssemblyVersion from src\AssemblyInfo.cs'
+          }
+          $assemblyVersion = $Matches[1]
+          Write-Host "tag=$tagVersion assembly=$assemblyVersion"
+          if ($assemblyVersion -ne $tagVersion) {
+            throw "Tag $env:GITHUB_REF_NAME does not match AssemblyVersion $assemblyVersion. Update src\AssemblyInfo.cs first."
+          }
+
+      - name: Build application
+        shell: pwsh
+        run: powershell -NoProfile -ExecutionPolicy Bypass -File scripts\build.ps1
+
+      - name: Build self tests
+        shell: pwsh
+        run: powershell -NoProfile -ExecutionPolicy Bypass -File scripts\build-tests.ps1
+
+      - name: Engine tests
+        shell: pwsh
+        run: |
+          out\tests\EngineTests.exe samples\4x3-text.pdf
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+      - name: Write checksum
+        shell: pwsh
+        run: |
+          $hash = (Get-FileHash dist\LiteReader.exe -Algorithm SHA256).Hash.ToLower()
+          "$hash  LiteReader.exe" | Out-File -Encoding ascii dist\SHA256SUMS.txt
+          Get-Content dist\SHA256SUMS.txt
+
+      - name: Upload artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: LiteReader-release
+          path: |
+            dist\LiteReader.exe
+            dist\SHA256SUMS.txt
+          if-no-files-found: error
+
+      - name: Create GitHub Release
+        if: startsWith(github.ref, 'refs/tags/')
+        uses: softprops/action-gh-release@v2
+        with:
+          name: LiteReader ${{ github.ref_name }}
+          body: |
+            Windows 10 / 11 x64 便携版：下载 `LiteReader.exe` 直接运行，无需安装。
+
+            校验下载：`Get-FileHash .\LiteReader.exe -Algorithm SHA256`，与 `SHA256SUMS.txt` 对照。
+          generate_release_notes: true
+          fail_on_unmatched_files: true
+          files: |
+            dist\LiteReader.exe
+            dist\SHA256SUMS.txt
+            LICENSE
+            THIRD-PARTY-NOTICES.md

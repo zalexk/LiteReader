@@ -1,0 +1,98 @@
+%PDF-1.7
+%‚„œ”
+1 0 obj
+<< /Type /Catalog /Pages 2 0 R >>
+endobj
+2 0 obj
+<< /Type /Pages /Kids [5 0 R 7 0 R 9 0 R 11 0 R] /Count 4 >>
+endobj
+3 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>
+endobj
+4 0 obj
+<< /Length 363 >>
+stream
+1 1 1 rg 0 0 400 300 re f
+0.860 0.220 0.220 rg 0 260 400 40 re f
+1 0 0 rg 0 200 60 60 re f
+0 0.6 0 rg 340 200 60 60 re f
+0 0 1 rg 0 0 60 60 re f
+1 0.8 0 rg 340 0 60 60 re f
+0 0 0 rg BT /F1 40 Tf 60 186 Td (rotate 0) Tj ET
+0 0 0 rg BT /F1 22 Tf 60 156 Td (page 1 / 4   400 x 300 pt) Tj ET
+0 0 0 rg BT /F1 20 Tf 60 126 Td (LiteReader sample - selectable text) Tj ET
+endstream
+endobj
+5 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 400 300] /Resources << /Font << /F1 3 0 R >> >> /Contents 4 0 R >>
+endobj
+6 0 obj
+<< /Length 364 >>
+stream
+1 1 1 rg 0 0 400 300 re f
+0.180 0.520 0.860 rg 0 260 400 40 re f
+1 0 0 rg 0 200 60 60 re f
+0 0.6 0 rg 340 200 60 60 re f
+0 0 1 rg 0 0 60 60 re f
+1 0.8 0 rg 340 0 60 60 re f
+0 0 0 rg BT /F1 40 Tf 60 186 Td (rotate 90) Tj ET
+0 0 0 rg BT /F1 22 Tf 60 156 Td (page 2 / 4   400 x 300 pt) Tj ET
+0 0 0 rg BT /F1 20 Tf 60 126 Td (LiteReader sample - selectable text) Tj ET
+endstream
+endobj
+7 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 400 300] /Resources << /Font << /F1 3 0 R >> >> /Contents 6 0 R /Rotate 90 >>
+endobj
+8 0 obj
+<< /Length 365 >>
+stream
+1 1 1 rg 0 0 400 300 re f
+0.240 0.660 0.360 rg 0 260 400 40 re f
+1 0 0 rg 0 200 60 60 re f
+0 0.6 0 rg 340 200 60 60 re f
+0 0 1 rg 0 0 60 60 re f
+1 0.8 0 rg 340 0 60 60 re f
+0 0 0 rg BT /F1 40 Tf 60 186 Td (rotate 180) Tj ET
+0 0 0 rg BT /F1 22 Tf 60 156 Td (page 3 / 4   400 x 300 pt) Tj ET
+0 0 0 rg BT /F1 20 Tf 60 126 Td (LiteReader sample - selectable text) Tj ET
+endstream
+endobj
+9 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 400 300] /Resources << /Font << /F1 3 0 R >> >> /Contents 8 0 R /Rotate 180 >>
+endobj
+10 0 obj
+<< /Length 365 >>
+stream
+1 1 1 rg 0 0 400 300 re f
+0.860 0.220 0.220 rg 0 260 400 40 re f
+1 0 0 rg 0 200 60 60 re f
+0 0.6 0 rg 340 200 60 60 re f
+0 0 1 rg 0 0 60 60 re f
+1 0.8 0 rg 340 0 60 60 re f
+0 0 0 rg BT /F1 40 Tf 60 186 Td (rotate 270) Tj ET
+0 0 0 rg BT /F1 22 Tf 60 156 Td (page 4 / 4   400 x 300 pt) Tj ET
+0 0 0 rg BT /F1 20 Tf 60 126 Td (LiteReader sample - selectable text) Tj ET
+endstream
+endobj
+11 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 400 300] /Resources << /Font << /F1 3 0 R >> >> /Contents 10 0 R /Rotate 270 >>
+endobj
+xref
+0 12
+0000000000 65535 f 
+0000000015 00000 n 
+0000000064 00000 n 
+0000000140 00000 n 
+0000000237 00000 n 
+0000000651 00000 n 
+0000000777 00000 n 
+0000001192 00000 n 
+0000001329 00000 n 
+0000001745 00000 n 
+0000001883 00000 n 
+0000002300 00000 n 
+trailer
+<< /Size 12 /Root 1 0 R /Info << /Title (rotation samples) /Producer (LiteReader samples) >> >>
+startxref
+2440
+%%EOF

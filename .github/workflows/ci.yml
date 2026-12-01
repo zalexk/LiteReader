@@ -1,0 +1,58 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build-and-test:
+    name: Build and test (Windows x64)
+    runs-on: windows-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Show tool versions
+        shell: pwsh
+        run: |
+          $PSVersionTable.PSVersion
+          & "$env:WINDIR\Microsoft.NET\Framework64\v4.0.30319\csc.exe" /help | Select-Object -First 1
+
+      - name: Build application
+        shell: pwsh
+        run: powershell -NoProfile -ExecutionPolicy Bypass -File scripts\build.ps1
+
+      - name: Build self tests
+        shell: pwsh
+        run: powershell -NoProfile -ExecutionPolicy Bypass -File scripts\build-tests.ps1
+
+      - name: Engine tests
+        shell: pwsh
+        run: |
+          out\tests\EngineTests.exe samples\4x3-text.pdf
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+      - name: Selection tests
+        shell: pwsh
+        run: |
+          out\tests\UiSelTests.exe samples\4x3-text.pdf samples\rotated.pdf
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+      - name: Upload build artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: LiteReader-windows-x64
+          path: |
+            dist\LiteReader.exe
+            dist\THIRD-PARTY-NOTICES.md
+          if-no-files-found: error

@@ -1,0 +1,26 @@
+root = true
+
+[*]
+charset = utf-8
+end_of_line = crlf
+insert_final_newline = true
+trim_trailing_whitespace = true
+indent_style = space
+indent_size = 4
+
+# C# sources are compiled with /codepage:65001 and must stay UTF-8 without BOM.
+[*.cs]
+charset = utf-8
+indent_size = 4
+
+[*.ps1]
+indent_size = 4
+
+[*.{yml,yaml,json}]
+indent_size = 2
+end_of_line = lf
+
+[*.md]
+indent_size = 2
+end_of_line = lf
+trim_trailing_whitespace = false

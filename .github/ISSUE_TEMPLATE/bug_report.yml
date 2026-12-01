@@ -1,0 +1,79 @@
+name: Bug report
+description: 报告一个可复现的缺陷
+title: "[Bug] "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        感谢反馈。请尽量提供可复现的步骤和最小的 PDF 文件（如果方便）。
+        如果问题涉及安全（崩溃、越界、代码执行），请改用 [安全策略](https://github.com/OWNER/LiteReader/security/policy) 中的私密渠道。
+
+  - type: input
+    id: version
+    attributes:
+      label: LiteReader 版本
+      description: 见 Release 标签或 exe 属性；请确认能在最新版复现。
+      placeholder: "v1.0.0"
+    validations:
+      required: true
+
+  - type: input
+    id: environment
+    attributes:
+      label: 系统环境
+      description: Windows 版本、显示缩放（如 175%）、显示器分辨率，是否多显示器。
+      placeholder: "Windows 11 24H2 / 2560×1600 / 175% / 单屏"
+    validations:
+      required: true
+
+  - type: textarea
+    id: steps
+    attributes:
+      label: 复现步骤
+      description: 从启动开始，一步一步写清楚。
+      placeholder: |
+        1. 打开 dist\LiteReader.exe
+        2. 打开某个 PDF
+        3. 按 M 进入演示模式
+        4. ...
+    validations:
+      required: true
+
+  - type: textarea
+    id: expected
+    attributes:
+      label: 期望结果
+    validations:
+      required: true
+
+  - type: textarea
+    id: actual
+    attributes:
+      label: 实际结果
+      description: 有截图/录屏最好；崩溃时附上错误对话框全文。
+    validations:
+      required: true
+
+  - type: textarea
+    id: extra
+    attributes:
+      label: 补充信息
+      description: |
+        可选项：
+        - 用 `set LITEREADER_DIAG=1` 启动后，exe 同目录 `.cache\diag.log` 的内容；
+        - PDF 的页面尺寸、是否加密、是否旋转；
+        - 是否开启了全局快捷键、置顶、无边框、锁定比例。
+      render: text
+    validations:
+      required: false
+
+  - type: checkboxes
+    id: confirm
+    attributes:
+      label: 确认
+      options:
+        - label: 我已经在最新 Release 上尝试复现
+          required: true
+        - label: 我已经搜索过现有 Issue，没有重复
+          required: true

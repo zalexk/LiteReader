@@ -1,0 +1,27 @@
+# Build output ---------------------------------------------------------------
+/dist/
+/build/
+/out/
+/tests/*.exe
+/tests/*.rsp
+/tests/.cache/
+
+# Runtime data (settings.ini is created next to the exe when it is writable)
+settings.ini
+
+# IDE / tooling --------------------------------------------------------------
+.vs/
+.vscode/
+.idea/
+*.user
+*.suo
+*.userosscache
+*.sln.docstates
+
+# Logs and temp files --------------------------------------------------------
+*.log
+*.tmp
+*.pdb
+*.obj
+Thumbs.db
+Desktop.ini
