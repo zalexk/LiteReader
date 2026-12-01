@@ -1,0 +1,45 @@
+# 更新日誌
+
+[簡體中文](CHANGELOG.md) | **繁體中文** | [English](CHANGELOG.en.md)
+
+本專案的版本號遵循 [Semantic Versioning](https://semver.org/)，格式參考 [Keep a Changelog](https://keepachangelog.com/zh-TW/1.1.0/)。
+
+## [Unreleased]
+
+### 新增
+
+- 說明文件提供簡體中文、繁體中文與 English 三個版本：README、貢獻指南、安全策略、更新日誌、人工驗收清單與 GitHub Issue/PR 範本。
+
+### 規劃中
+
+- 文字搜尋、書籤/目錄（未排程）
+- 多螢幕混合 DPI 適配
+
+## [1.0.0] - 2026-12-01
+
+首個開源版本。
+
+### 新增
+
+- 單一檔案可攜發行：PDF 引擎（PDFium）以壓縮資源內嵌，執行時釋放，無需安裝或額外 DLL。
+- 連續捲動與單頁/簡報兩種閱讀模式；簡報模式下視窗依頁面寬高比自動調整。
+- 開啟檔案時視窗自動貼合頁面比例；拖曳縮放預設鎖定比例。
+- 首頁：大號開啟入口、帶縮圖的最近開啟清單（最多 6 筆，可刪除紀錄）、可選啟動時自動開啟上次檔案。
+- 無邊框視窗、貼靠式頂端工具列、置頂、全螢幕、系統邊框切換。
+- 日間 / 暗黑 / 跟隨系統三態主題，支援 `--dark` / `--light` 啟動參數。
+- 文字選取、複製、全選；旋轉頁面的反白與命中測試。
+- 全域方向鍵翻頁與全域 `Ctrl+Q` 頁面截圖（可在選單中分別開關）。
+- 頁面區域截圖到剪貼簿（不含頂端列、背景與捲軸）。
+- 可攜設定 `settings.ini`（exe 目錄不可寫時回退 `%APPDATA%\LiteReader`）。
+- 單一實例：重複啟動會把檔案轉交給已執行的視窗。
+- 建置、自檢與開發探針指令碼；GitHub Actions 持續整合與 tag 發行。
+
+### 已知限制
+
+- 僅支援 Windows 10 / 11 x64。
+- 不含文字搜尋、書籤、註解、表單、列印、OCR。
+- 全域快速鍵在提高權限的視窗前景時受 Windows UIPI 限制。
+- 數千頁的大型文件首次開啟需要預掃頁面尺寸，可能耗時 1–3 秒。
+
+[Unreleased]: https://github.com/OWNER/LiteReader/compare/v1.0.0...HEAD
+[1.0.0]: https://github.com/OWNER/LiteReader/releases/tag/v1.0.0

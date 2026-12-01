@@ -1,0 +1,60 @@
+name: "[繁] 功能建議"
+description: 提出一個功能或改進建議
+title: "[Feature] "
+labels: ["enhancement"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        請先確認建議符合 LiteReader 的定位：輕量、可攜、單一檔案的 Windows PDF 閱讀器。
+        文字搜尋、書籤/目錄、註解、表單、列印、OCR 目前不在範圍內；如果要做，請先在這裡討論。
+
+  - type: textarea
+    id: problem
+    attributes:
+      label: 你想解決的問題
+      description: 描述使用情境，而不是只給方案。
+      placeholder: "閱讀直書掃描檔時，……"
+    validations:
+      required: true
+
+  - type: textarea
+    id: proposal
+    attributes:
+      label: 建議的方案
+      description: 介面、快速鍵、設定項怎麼變；是否符合現有的右鍵選單/無選單列設計。
+    validations:
+      required: true
+
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: 考慮過的替代方案
+    validations:
+      required: false
+
+  - type: dropdown
+    id: scope
+    attributes:
+      label: 影響範圍
+      multiple: true
+      options:
+        - 閱讀/渲染
+        - 視窗與互動
+        - 快速鍵
+        - 首頁/最近檔案
+        - 主題
+        - 建置/發行
+        - 說明文件
+    validations:
+      required: true
+
+  - type: checkboxes
+    id: confirm
+    attributes:
+      label: 確認
+      options:
+        - label: 我已經搜尋過現有 Issue，沒有重複
+          required: true
+        - label: 我願意提交 PR 實作這個建議
+          required: false

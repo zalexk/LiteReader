@@ -1,8 +1,14 @@
 # 更新日志
 
+**简体中文** | [繁體中文](CHANGELOG.zh-TW.md) | [English](CHANGELOG.en.md)
+
 本项目的版本号遵循 [Semantic Versioning](https://semver.org/lang/zh-CN/)，格式参考 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)。
 
 ## [Unreleased]
+
+### 新增
+
+- 文档提供简体中文、繁体中文与 English 三个版本：README、贡献指南、安全策略、更新日志、人工验收清单与 GitHub Issue/PR 模板。
 
 ### 计划中
 

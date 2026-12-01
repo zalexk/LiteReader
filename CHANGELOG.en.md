@@ -1,0 +1,45 @@
+# Changelog
+
+[简体中文](CHANGELOG.md) | [繁體中文](CHANGELOG.zh-TW.md) | **English**
+
+This project follows [Semantic Versioning](https://semver.org/). The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
+
+## [Unreleased]
+
+### Added
+
+- Documentation is now available in Simplified Chinese, Traditional Chinese, and English: README, contribution guide, security policy, changelog, manual acceptance checklist, and GitHub issue/PR templates.
+
+### Planned
+
+- Text search and bookmarks/outline (not scheduled)
+- Mixed-DPI multi-monitor support
+
+## [1.0.0] - 2026-12-01
+
+The first open-source release.
+
+### Added
+
+- Single-file portable build: the PDF engine (PDFium) is embedded as a compressed resource and extracted at runtime, with no installation or extra DLLs.
+- Continuous scrolling and single-page/presentation reading modes; in presentation mode the window adjusts to the page aspect ratio.
+- The window fits the page ratio when a file is opened; drag-resizing locks the ratio by default.
+- Home screen: a large open entry, recent files with thumbnails (up to 6, individually removable), and an option to reopen the last file on launch.
+- Borderless window, an auto-hiding top bar, always-on-top, fullscreen, and a native-frame toggle.
+- Three-state theme (light / dark / follow system), plus `--dark` / `--light` launch flags.
+- Text selection, copy, and select-all; highlighting and hit testing on rotated pages.
+- Global arrow-key paging and global `Ctrl+Q` page capture (separately toggleable in the menu).
+- Page-area capture to the clipboard (no top bar, background, or scrollbars).
+- Portable `settings.ini` (falls back to `%APPDATA%\LiteReader` when the exe directory is read-only).
+- Single instance: relaunching forwards the file to the running window.
+- Build, self-test, and developer-probe scripts; GitHub Actions CI and tag-driven releases.
+
+### Known Limitations
+
+- Windows 10 / 11 x64 only.
+- No text search, bookmarks, annotations, forms, printing, or OCR.
+- Global hotkeys are limited by Windows UIPI while an elevated window is focused.
+- Large documents with thousands of pages need a page-size pre-scan on first open, which may take 1–3 seconds.
+
+[Unreleased]: https://github.com/OWNER/LiteReader/compare/v1.0.0...HEAD
+[1.0.0]: https://github.com/OWNER/LiteReader/releases/tag/v1.0.0

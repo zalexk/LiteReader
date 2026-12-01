@@ -1,5 +1,7 @@
 # Third-Party Notices
 
+**简体中文** | [繁體中文](THIRD-PARTY-NOTICES.zh-TW.md) | [English](THIRD-PARTY-NOTICES.en.md)
+
 LiteReader 的应用代码（`src/`、`tools/`、`tests/`）为本项目原创。随程序分发的第三方二进制只有 PDF 渲染引擎 **PDFium**。
 
 ## PDFium
@@ -12,7 +14,9 @@ LiteReader 的应用代码（`src/`、`tools/`、`tests/`）为本项目原创�
 
 若需要换成自己编译的 PDFium：替换 `vendor/pdfium.dll` 后重新运行 `scripts/build.ps1` 即可；建议同步更新上面的 SHA-256。接口按 PDFium 公开 C API 使用，没有修改二进制。
 
-### License text (BSD 3-Clause)
+### 许可证原文（BSD 3-Clause）
+
+以下为英文许可证原文，具有约束力。
 
 ```text
 Copyright 2014 The PDFium Authors. All rights reserved.

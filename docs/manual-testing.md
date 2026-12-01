@@ -1,5 +1,7 @@
 # 人工验收清单
 
+**简体中文** | [繁體中文](manual-testing.zh-TW.md) | [English](manual-testing.en.md)
+
 自动化测试覆盖渲染、文字选择、启动与内存，下面这些交互仍然需要在真机上过一遍。建议在 Windows 10 与 Windows 11 各跑一次，并在 100% / 175% 两档缩放下检查。
 
 ## 启动与首页

@@ -1,8 +1,8 @@
 blank_issues_enabled: false
 contact_links:
-  - name: 下载与更新日志
+  - name: 下载与更新日志 / 下載與更新日誌 / Releases
     url: https://github.com/OWNER/LiteReader/releases
-    about: 先确认你使用的是最新版本。
-  - name: 报告安全漏洞
+    about: 先确认你使用的是最新版本。/ 請先確認你使用的是最新版本。/ Check that you are on the latest version.
+  - name: 报告安全漏洞 / 回報安全漏洞 / Report a security vulnerability
     url: https://github.com/OWNER/LiteReader/security/policy
-    about: 请勿公开提交安全 Issue，使用私密渠道。
+    about: 请勿公开提交安全 Issue，使用私密渠道。/ 請勿公開提交安全 Issue，使用私密管道。/ Do not open a public security issue; use the private channel.

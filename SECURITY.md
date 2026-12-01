@@ -1,5 +1,7 @@
 # 安全策略
 
+**简体中文** | [繁體中文](SECURITY.zh-TW.md) | [English](SECURITY.en.md)
+
 ## 支持的版本
 
 只有[最新 Release](https://github.com/OWNER/LiteReader/releases/latest) 中的版本会收到安全修复。请先确认问题能在最新版复现；旧版本的问题通常只会在新版本中修复。

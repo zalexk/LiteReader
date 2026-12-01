@@ -1,5 +1,7 @@
 # 贡献指南
 
+**简体中文** | [繁體中文](CONTRIBUTING.zh-TW.md) | [English](CONTRIBUTING.en.md)
+
 感谢你愿意改进 LiteReader。这个项目刻意保持小而直接：一个 exe、零安装、零运行时依赖。提交改动前，请先读 [AGENTS.md](AGENTS.md)（构建、测试与代码约束的完整说明）。
 
 ## 适合贡献的方向

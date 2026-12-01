@@ -1,0 +1,79 @@
+name: "[EN] Bug report"
+description: Report a reproducible defect
+title: "[Bug] "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for the report. Please include reproduction steps and, if possible, a minimal PDF file.
+        If the issue is security-related (crash, out-of-bounds access, code execution), use the private channel in the [Security Policy](https://github.com/OWNER/LiteReader/security/policy) instead.
+
+  - type: input
+    id: version
+    attributes:
+      label: LiteReader version
+      description: See the release tag or the exe properties; please confirm the issue reproduces on the latest release.
+      placeholder: "v1.0.0"
+    validations:
+      required: true
+
+  - type: input
+    id: environment
+    attributes:
+      label: Environment
+      description: Windows version, display scaling (for example 175%), monitor resolution, and whether multiple monitors are used.
+      placeholder: "Windows 11 24H2 / 2560×1600 / 175% / single monitor"
+    validations:
+      required: true
+
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      description: Start from launch and describe each step.
+      placeholder: |
+        1. Launch dist\LiteReader.exe
+        2. Open a PDF
+        3. Press M for presentation mode
+        4. ...
+    validations:
+      required: true
+
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected behavior
+    validations:
+      required: true
+
+  - type: textarea
+    id: actual
+    attributes:
+      label: Actual behavior
+      description: Screenshots or a screen recording are helpful; for crashes, include the full error dialog text.
+    validations:
+      required: true
+
+  - type: textarea
+    id: extra
+    attributes:
+      label: Additional context
+      description: |
+        Optional:
+        - The contents of `.cache\diag.log` next to the exe after launching with `set LITEREADER_DIAG=1`;
+        - The PDF's page size, whether it is encrypted or rotated;
+        - Whether global hotkeys, always-on-top, borderless mode, or locked aspect ratio were enabled.
+      render: text
+    validations:
+      required: false
+
+  - type: checkboxes
+    id: confirm
+    attributes:
+      label: Confirmation
+      options:
+        - label: I have tried to reproduce this on the latest release
+          required: true
+        - label: I have searched existing issues and found no duplicate
+          required: true

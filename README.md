@@ -5,6 +5,8 @@
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 ![Platform](https://img.shields.io/badge/platform-Windows%2010%20%7C%2011%20x64-0078D4)
 
+**简体中文** | [繁體中文](README.zh-TW.md) | [English](README.en.md)
+
 轻量、便携、无边框、可置顶的 Windows PDF 阅读器。一个 exe，双击即用。
 
 A lightweight, portable, borderless, always-on-top PDF reader for Windows 10/11 x64. Single executable, no installer, no runtime to install. Docs are in Chinese; issues and PRs in English are welcome.
@@ -309,5 +311,7 @@ dist\、build\、out\       生成物（已 gitignore）
 ## 许可证
 
 [MIT](LICENSE) © 2026 LiteReader contributors。
+
+非官方中文译本：[简体中文](docs/licenses/LICENSE.zh-CN.md) · [繁體中文](docs/licenses/LICENSE.zh-TW.md)。以 `LICENSE` 中的英文原文为准。
 
 随程序分发的第三方二进制只有 PDFium（BSD-3-Clause），来源、版本与校验值见 [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md)。

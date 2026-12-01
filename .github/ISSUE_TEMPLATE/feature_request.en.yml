@@ -1,0 +1,60 @@
+name: "[EN] Feature request"
+description: Suggest a feature or improvement
+title: "[Feature] "
+labels: ["enhancement"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Please first check that the suggestion fits LiteReader's scope: a lightweight, portable, single-file Windows PDF reader.
+        Text search, bookmarks/outline, annotations, forms, printing, and OCR are currently out of scope; open a discussion here first if you want to pursue one.
+
+  - type: textarea
+    id: problem
+    attributes:
+      label: The problem you want to solve
+      description: Describe the use case, not just the solution.
+      placeholder: "When reading vertically scanned pages, ..."
+    validations:
+      required: true
+
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed solution
+      description: How the UI, hotkeys, and settings would change; whether it fits the existing context-menu/no-menu-bar design.
+    validations:
+      required: true
+
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternatives considered
+    validations:
+      required: false
+
+  - type: dropdown
+    id: scope
+    attributes:
+      label: Scope
+      multiple: true
+      options:
+        - Reading/rendering
+        - Window and interaction
+        - Hotkeys
+        - Home/recent files
+        - Themes
+        - Build/release
+        - Documentation
+    validations:
+      required: true
+
+  - type: checkboxes
+    id: confirm
+    attributes:
+      label: Confirmation
+      options:
+        - label: I have searched existing issues and found no duplicate
+          required: true
+        - label: I am willing to submit a PR for this suggestion
+          required: false
