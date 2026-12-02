@@ -34,7 +34,7 @@ A lightweight, portable, borderless, always-on-top PDF reader for Windows 10/11 
 Get-FileHash .\LiteReader.exe -Algorithm SHA256
 ```
 
-> exe 未做代码签名，首次运行可能出现 SmartScreen「Windows 已保护你的电脑」提示。可选择「更多信息 → 仍要运行」，或自行从源码构建。误报的原因、签名成本与各家安全软件的申诉入口见 [docs/ANTIVIRUS.md](docs/ANTIVIRUS.md)。
+> exe 未做代码签名，首次运行可能出现 SmartScreen「Windows 已保护你的电脑」提示。可选择「更多信息 → 仍要运行」，或自行从源码构建。程序不收集数据、不写注册表；如果安全软件误报，请到 [Issues](https://github.com/zalexk/LiteReader/issues) 附上软件名称、版本与提示截图。
 
 ## 截图
 

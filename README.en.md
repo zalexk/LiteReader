@@ -32,7 +32,7 @@ Download the latest `LiteReader.exe` from [Releases](https://github.com/zalexk/L
 Get-FileHash .\LiteReader.exe -Algorithm SHA256
 ```
 
-> The exe is not code-signed, so SmartScreen may show "Windows protected your PC" on first launch. Choose "More info → Run anyway", or build from source. For the reasons behind false positives, signing options and vendor appeal links, see [docs/ANTIVIRUS.md](docs/ANTIVIRUS.md) (Chinese).
+> The exe is not code-signed, so SmartScreen may show "Windows protected your PC" on first launch. Choose "More info → Run anyway", or build from source. LiteReader does not collect data or write to the registry; if a security product flags it, open an [issue](https://github.com/zalexk/LiteReader/issues) with the product name, version, and a screenshot of the warning.
 
 ## Screenshots
 

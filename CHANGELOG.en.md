@@ -10,7 +10,7 @@ This project follows [Semantic Versioning](https://semver.org/). The format is b
 
 - UI language switching between Simplified Chinese, Traditional Chinese, and English: Settings ▸ Language offers Follow system / 简体中文 / 繁體中文 / English, and the menu, home screen, about, password dialog, and engine errors switch immediately. Each language uses the matching system font (YaHei, JhengHei, Segoe UI) with automatic fallback.
 - Documentation is now available in Simplified Chinese, Traditional Chinese, and English: README, contribution guide, security policy, changelog, manual acceptance checklist, and GitHub issue/PR templates.
-- `docs/ANTIVIRUS.md`: why false positives happen, code-signing options, vendor appeal links, and a release checklist.
+- README now explains security-software false positives and points to the issue tracker for reports.
 
 ### Changed
 

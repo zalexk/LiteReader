@@ -32,7 +32,7 @@
 Get-FileHash .\LiteReader.exe -Algorithm SHA256
 ```
 
-> exe 未做程式碼簽章，首次執行可能出現 SmartScreen「Windows 已保護你的電腦」提示。可選擇「更多資訊 → 仍要執行」，或自行從原始碼建置。誤報原因、簽章成本與各家安全軟體的申訴入口見 [docs/ANTIVIRUS.md](docs/ANTIVIRUS.md)。
+> exe 未做程式碼簽章，首次執行可能出現 SmartScreen「Windows 已保護你的電腦」提示。可選擇「更多資訊 → 仍要執行」，或自行從原始碼建置。程式不收集資料、不寫入登錄檔；如果安全軟體誤報，請到 [Issues](https://github.com/zalexk/LiteReader/issues) 附上軟體名稱、版本與提示截圖。
 
 ## 截圖
 
@@ -167,7 +167,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File scripts\run.ps1 samples\4x3-
 縮放 ▸  適合寬度 / 適合頁面 / 實際大小 / 放大 / 縮小
 視窗 ▸  置頂 / 無邊框 / 比例跟隨頁面 / 鎖定視窗比例 / 全螢幕 / 最小化 / 關閉視窗
 全域快速鍵 ▸  Ctrl+Q 截圖
-設定 ▸  語言（跟隨系統 / 简体中文 / 繁體中文 / English）/ 主題（日間 / 暗黑 / 跟隨系統）/ 啟動時自動開啟上次的檔案
+設定 ▸  語言（跟隨系統 / 簡體中文 / 繁體中文 / English）/ 主題（日間 / 暗黑 / 跟隨系統）/ 啟動時自動開啟上次的檔案
 ────────────────────
 複製選取               Ctrl+C
 截圖（頁面區域）       Ctrl+Q
