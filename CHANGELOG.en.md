@@ -14,7 +14,9 @@ This project follows [Semantic Versioning](https://semver.org/). The format is b
 
 ### Changed
 
+- README now focuses on core selling points: removed UI minutiae such as the no-menu-bar and home-screen blurbs, moved operation, shortcut, and configuration details to `docs/usage*`, and added the global `Ctrl+Q` capture workflow for asking AI.
 - The bundled PDFium is no longer extracted to `%TEMP%`; `.cache` next to the exe and `%LOCALAPPDATA%\LiteReader` take precedence, and the `SetDllDirectory` call is gone.
+- Resizing the window in continuous scrolling no longer keeps the page aspect ratio; "Lock window aspect ratio" and "Follow page ratio" apply only in single-page presentation mode (their menu items are grayed out in continuous scrolling).
 - Removed global arrow-key paging and its keyboard hook: it clashed with other applications and was not worth it; arrow keys still page inside the window, and global `Ctrl+Q` capture remains toggleable via `RegisterHotKey`.
 
 ### Planned

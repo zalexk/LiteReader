@@ -11,12 +11,8 @@ A lightweight, portable, borderless, always-on-top PDF reader for Windows 10/11 
 
 - **Single file**: `LiteReader.exe` is about 3.5 MB and embeds the PDF engine (PDFium). Copy it anywhere; it does not write to the registry and needs no installation.
 - **Lightweight**: about 60–85 MB resident memory for a typical document, with first paint in about 0.3–0.5 s (measured at 175% DPI on a 2560×1600 display).
-- **No menu bar**: no title bar and no menu bar—every command lives in the context menu. The only chrome is a slim top bar that appears when the pointer approaches the top edge.
-- **Two modes**: continuous scrolling, or presentation mode that shows one page at a time while the window snaps to the page aspect ratio.
-- **Fits the page on open**: the window adopts the page aspect ratio when a file is opened; drag-resizing keeps the ratio locked by default.
-- **Home screen**: a large "Open PDF" target plus recent files with thumbnails; optionally reopen the last file on launch.
-- **Themes**: light / dark / follow system, also selectable with `--dark` / `--light`.
-- **UI language**: Simplified Chinese / Traditional Chinese / English, switchable from Settings ▸ Language; follows the system by default.
+- **Two modes**: continuous scrolling, or presentation mode that shows one page at a time while the window matches the page aspect ratio.
+- **Global capture for AI**: with the global shortcut enabled, press `Ctrl+Q` while any app is in front to copy the current page area, then paste it into an AI chat or notes.
 
 Stack: C# 5 (.NET Framework 4.8, included with Windows—no runtime to install) + WinForms + GDI+ + PDFium (P/Invoke). PDFium is embedded in the exe as a deflate resource and extracted to a cache directory at runtime.
 
@@ -47,34 +43,24 @@ Presentation mode: a 4:3 page becomes a 4:3 window, a 16:9 page becomes a 16:9 w
 ![16x9](docs/screenshots/presentation-16x9.png)
 ![rotated](docs/screenshots/presentation-rotated.png)
 
-Home screen (light / dark, with recent-file thumbnails):
-
-![home light](docs/screenshots/home-light.png)
-![home dark](docs/screenshots/home-dark.png)
-
-Text selection and context menu:
+Text selection:
 
 ![selection](docs/screenshots/text-selection.png)
-![menu](docs/screenshots/context-menu.png)
 
 ## Features
 
 - **Reading**: continuous scrolling and single-page/presentation modes; fit width, fit page, actual size, and cursor-centered zoom.
-- **Window**: borderless, always on top, fullscreen, resize by dragging edges, page-ratio fit on open, and locked ratio while drag-resizing.
 - **Text**: drag to highlight, double-click to select a word, `Ctrl+C` to copy; supports 0°/90°/180°/270° rotated pages.
-- **Home**: up to 6 recent files, thumbnails generated in the background, and individual entries removable.
-- **Global capture**: `Ctrl+Q` captures the page even when another app is in front (enable it in the context menu); `↑`/`↓` page inside the window.
-- **Capture**: copies only the visible page area (no top bar, background, or scrollbars) to the clipboard at physical pixel size.
-- **Other**: drag-and-drop, single-instance file forwarding, three-state theme, automatic settings save.
+- **Capture**: `Ctrl+Q` copies the visible page area to the clipboard (no top bar, background, or scrollbars); with the global shortcut enabled, it works from any app, handy for pasting into an AI chat while studying or working.
 
 ## Quick start
 
 ```text
-LiteReader.exe                 start at the home screen
+LiteReader.exe                 start the app
 LiteReader.exe D:\book.pdf     open a specific file
 ```
 
-You can also drag a PDF into the window, or right-click → Open…. Launching the exe again hands the file to the window that is already running (single instance).
+You can also drag a PDF into the window. Launching the exe again hands the file to the window that is already running (single instance).
 
 From a source checkout:
 
@@ -84,119 +70,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File scripts\run.ps1 samples\4x3-
 
 ## Usage
 
-### Home
-
-On launch you land on the home screen instead of reopening the last file:
-
-- The large "Open PDF" button (`Ctrl+O`), or drop any PDF into the window.
-- Recent files (up to 6) with thumbnails generated asynchronously so startup stays fast; hover the right side of a row and click `×` to remove the entry (this deletes the record, not the file).
-- To reopen the last file on launch: right-click → Settings → Open last file on startup.
-
-### Mouse
-
-| Action | Effect |
-|--------|--------|
-| Wheel | Continuous mode: scroll vertically. Single-page mode: turn pages |
-| Shift + wheel | Scroll horizontally |
-| Ctrl + wheel | Zoom around the cursor |
-| Left drag | Select text (blue highlight) |
-| Double-click | Select a word |
-| Right-click | Open the menu |
-| Drag the top bar | Move the window (borderless mode) |
-| Drag a window edge | Resize |
-| Drop a file | Open that PDF |
-| Home: click "Open PDF" | Choose a file to open |
-| Home: click a recent entry | Open that file |
-| Home: click × on an entry | Remove it from recent files |
-
-The top bar appears only when the pointer nears the top edge and hides after 2.4 seconds. In single-page/presentation mode it is hidden by default and reappears when the pointer moves to the top. It holds the file name, page number, pin button, fullscreen toggle, minimize, and close.
-
-### Keyboard
-
-| Key | Effect |
-|-----|--------|
-| ↑ / ↓ | Single-page mode: turn pages. Continuous mode: scroll vertically |
-| ← / →, PageUp / PageDown | Same as above |
-| Space / Shift+Space | Next page / previous page |
-| Home / End | First page / last page |
-| M | Toggle continuous / single-page (presentation) mode |
-| F11 | Fullscreen |
-| Esc | Leave fullscreen |
-| Ctrl+O | Open a file |
-| Ctrl+W | Close the current document |
-| Ctrl+Q | Capture (page area → clipboard) |
-| Ctrl+C | Copy selected text |
-| Ctrl+A | Select all text on the current page |
-| Ctrl+0 | Actual size (100%) |
-| Ctrl+plus / Ctrl+minus | Zoom in / zoom out |
-
-### Global hotkeys
-
-Enable `Ctrl+Q` capture in the context menu → Global hotkeys.
-
-| Hotkey | Behavior |
-|--------|----------|
-| Ctrl+Q | Capture the currently displayed page area to the clipboard from any app. If another app owns the shortcut, LiteReader reports "Ctrl+Q is already in use"; then it works only while LiteReader is focused |
-
-Limitation: when an **elevated window** is in front, Windows blocks global hotkey registration from lower-privilege processes (UIPI), so the shortcut stops working. This is an OS limitation.
-
-### Presentation mode (page-by-page)
-
-Press `M` or right-click → Single page / Presentation. The window keeps its height and changes its width to the current page's aspect ratio:
-
-- A 4:3 PDF → a 4:3 window, with the page filling it and no letterboxing.
-- A 16:9 PDF → a 16:9 window.
-- A4 portrait → a tall, narrow window.
-
-Opening a file adjusts the window to the page ratio (based on the first page). While drag-resizing, if "Lock window aspect ratio" is on (the default), the window keeps that ratio; turn it off to resize freely. If the page ratio changes on navigation, the window adjusts again. Maximized and fullscreen modes do not resize the window. `Esc`/`F11` leaves fullscreen; pressing `M` returns to continuous scrolling without changing the window size.
-
-### Page capture
-
-`Ctrl+Q` (or right-click → Capture) copies the **currently displayed page area** to the clipboard at physical pixel size: no top bar, background, scrollbars, or gaps exposed by scrolling. Paste it into Paint, WeChat, or Word. A toast confirms the capture dimensions.
-
-### Context menu
-
-```text
-Open…                  Ctrl+O
-Recent files ▸ (up to 8)
-Close document         Ctrl+W
-────────────────────
-Continuous scrolling   (checked; click the active item to switch to single page)
-Single page / Presentation (checked; click the active item to switch to continuous)
-────────────────────
-Zoom ▸  Fit width / Fit page / Actual size / Zoom in / Zoom out
-Window ▸ Always on top / Borderless / Follow page ratio / Lock window aspect ratio / Fullscreen / Minimize / Close window
-Global hotkeys ▸ Ctrl+Q capture
-Settings ▸ Language (Follow system / 简体中文 / 繁體中文 / English) / Theme (Light / Dark / Follow system) / Open last file on startup
-────────────────────
-Copy selection         Ctrl+C
-Capture (page area)    Ctrl+Q
-────────────────────
-About / Quit
-```
-
-## Configuration
-
-Portable mode: settings live in `settings.ini` **next to the exe**; if that directory is read-only, they fall back to `%APPDATA%\LiteReader\settings.ini`. Every toggle is saved automatically and flushed on exit.
-
-| Key | Default | Description |
-|-----|---------|-------------|
-| X / Y / Width / Height / Maximized | automatic | Window position and size |
-| TopMost | 0 | Always on top |
-| Borderless | 1 | Borderless (0 = native frame; drag the title bar / use system resize) |
-| Theme | auto | auto = follow system, light, dark |
-| Language | auto | UI language: auto = follow system, zh-cn, zh-tw, en |
-| SinglePageMode | 0 | Start in single-page/presentation mode |
-| ZoomMode | 0 | 0 = fit width, 1 = fit page, 2 = custom |
-| CustomZoom | 1.0 | Custom zoom (1.0 = 100% at 96 DPI) |
-| FollowPageAspect | 1 | Presentation mode resizes the window to the page ratio |
-| LockAspect | 1 | Lock the window ratio while drag-resizing (0 = free resize) |
-| GlobalScreenshot | 0 | Global Ctrl+Q capture |
-| AutoCopySelection | 0 | Auto-copy after selecting text; 0 = highlight only, press Ctrl+C to copy |
-| OpenLastOnStart | 0 | Reopen the last file on launch (0 = home screen) |
-| CacheLimitMb | 192 | Render cache limit (MB), which affects memory use |
-| LastFile | — | Last opened file |
-| Recent0 … Recent7 | — | Recent files list |
+After opening a PDF, scroll with the wheel, zoom with `Ctrl+wheel`, drag to select text, copy with `Ctrl+C`, and capture with `Ctrl+Q`. See [Usage](docs/usage.en.md) for the full mouse/keyboard reference, context menu, and configuration keys.
 
 ## Build from source
 
@@ -284,7 +158,7 @@ src\                      Application source (C# 5, wildcard build)
   Input\GlobalKeys.cs     Low-level keyboard hook + RegisterHotKey
   Ui\                     Toast / password dialog / about dialog / menu theme renderer
 assets\                   Application manifest and icon
-docs\                     Screenshots and the manual acceptance checklist
+docs\                     Usage docs, screenshots, and the manual acceptance checklist
 samples\                  Test PDFs (generated by tools\make_samples.py)
 scripts\                  Build, test, run, and smoke scripts (ASCII-only)
 tests\                    Engine and selection self-test sources
@@ -301,7 +175,6 @@ dist\, build\, out\       Generated files (gitignored)
 - Opening a very large PDF (thousands of pages) requires a page-size pre-scan and may take 1–3 seconds the first time.
 - The window scales with the **system DPI**; mixed-DPI multi-monitor setups have not been tested.
 - Global hotkeys do not work while an elevated window is focused (Windows UIPI).
-- Home thumbnails are rendered only the first time a file is opened (tens of milliseconds each) and then cached; changes to the same path require reopening the file to refresh the thumbnail.
 
 ## Contributing
 

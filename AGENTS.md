@@ -133,7 +133,7 @@ src\                      应用源码（C# 5，全部由通配符编译）
   Input\GlobalKeys.cs     低级键盘钩子 + RegisterHotKey
   Ui\                    Toast / 密码框 / 关于对话框 / 菜单主题渲染器
 assets\                   应用清单与图标
-docs\                     截图与人工验收清单
+docs\                     使用说明、截图与人工验收清单
 samples\                  测试用 PDF（由 tools\make_samples.py 生成）
 scripts\                  构建、测试、运行、冒烟脚本（ASCII-only）
 tests\                    引擎与选区自检源码
