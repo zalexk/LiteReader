@@ -18,17 +18,17 @@ namespace LiteReader.Ui
         public PasswordDialog(string fileName)
         {
             float s = DpiUtil.Scale;
-            Text = "需要密码";
+            Text = UiStrings.S(UiString.PasswordTitle);
             FormBorderStyle = FormBorderStyle.FixedDialog;
             StartPosition = FormStartPosition.CenterParent;
             MaximizeBox = false;
             MinimizeBox = false;
             ShowInTaskbar = false;
             ClientSize = new Size((int)(380 * s), (int)(132 * s));
-            Font = new Font("Microsoft YaHei UI", 9f, FontStyle.Regular, GraphicsUnit.Point);
+            Font = UiFont.Create(9f, FontStyle.Regular);
 
             Label label = new Label();
-            label.Text = "该 PDF 已加密，请输入密码：\r\n" + (fileName == null ? "" : fileName);
+            label.Text = UiStrings.F(UiString.PasswordPrompt, fileName == null ? "" : fileName);
             label.AutoSize = false;
             label.Bounds = new Rectangle((int)(12 * s), (int)(10 * s), (int)(356 * s), (int)(44 * s));
             label.AutoEllipsis = true;
@@ -38,12 +38,12 @@ namespace LiteReader.Ui
             _box.Bounds = new Rectangle((int)(12 * s), (int)(58 * s), (int)(356 * s), (int)(24 * s));
 
             Button ok = new Button();
-            ok.Text = "确定";
+            ok.Text = UiStrings.S(UiString.Ok);
             ok.DialogResult = DialogResult.OK;
             ok.Bounds = new Rectangle((int)(212 * s), (int)(94 * s), (int)(75 * s), (int)(28 * s));
 
             Button cancel = new Button();
-            cancel.Text = "取消";
+            cancel.Text = UiStrings.S(UiString.Cancel);
             cancel.DialogResult = DialogResult.Cancel;
             cancel.Bounds = new Rectangle((int)(295 * s), (int)(94 * s), (int)(75 * s), (int)(28 * s));
 

@@ -1,6 +1,7 @@
 using System;
 using System.Drawing;
 using System.Windows.Forms;
+using LiteReader.App;
 
 namespace LiteReader.Ui
 {
@@ -23,7 +24,7 @@ namespace LiteReader.Ui
             ForeColor = Color.White;
             DoubleBuffered = true;
             SetStyle(ControlStyles.AllPaintingInWmPaint | ControlStyles.OptimizedDoubleBuffer | ControlStyles.UserPaint, true);
-            Font = new Font("Microsoft YaHei UI", 9f, FontStyle.Regular, GraphicsUnit.Point);
+            Font = UiFont.Create(9f, FontStyle.Regular);
 
             Size sz = TextRenderer.MeasureText(text, Font);
             Size = new Size(sz.Width + 30, sz.Height + 20);

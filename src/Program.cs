@@ -24,6 +24,10 @@ namespace LiteReader
                 if (documentPath == null && File.Exists(args[i])) documentPath = Path.GetFullPath(args[i]);
             }
 
+            // 先按配置/系统语言定下界面语言：后面 ResourceDll 的启动错误、异常兜底对话框都要用它
+            Settings startupSettings = Settings.Load();
+            UiStrings.SetLanguage(UiLanguageUtil.Resolve(startupSettings.Language));
+
             Diag.Log("start theme=" + (themeOverride == null ? "(saved)" : themeOverride) +
                      " doc=" + (documentPath == null ? "(none)" : documentPath));
 
@@ -79,7 +83,8 @@ namespace LiteReader
         {
             try
             {
-                MessageBox.Show("LiteReader 遇到未处理的错误：\r\n\r\n" + (ex == null ? "未知错误" : ex.ToString()),
+                MessageBox.Show(UiStrings.S(UiString.FatalHeader) +
+                        (ex == null ? UiStrings.S(UiString.UnknownError) : ex.ToString()),
                     "LiteReader", MessageBoxButtons.OK, MessageBoxIcon.Error);
             }
             catch (Exception)

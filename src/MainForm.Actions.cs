@@ -20,8 +20,8 @@ namespace LiteReader
         {
             using (OpenFileDialog dialog = new OpenFileDialog())
             {
-                dialog.Title = "打开 PDF";
-                dialog.Filter = "PDF 文件 (*.pdf)|*.pdf|所有文件 (*.*)|*.*";
+                dialog.Title = UiStrings.S(UiString.OpenPdf);
+                dialog.Filter = UiStrings.S(UiString.OpenPdfFilter);
                 dialog.CheckFileExists = true;
                 dialog.Multiselect = false;
                 if (dialog.ShowDialog(this) == DialogResult.OK) OpenDocument(dialog.FileName);
@@ -33,7 +33,7 @@ namespace LiteReader
             if (string.IsNullOrEmpty(path)) return;
             if (!File.Exists(path))
             {
-                Toast.ShowTip(this, "文件不存在：" + path);
+                Toast.ShowTip(this, UiStrings.F(UiString.FileNotFound, path));
                 return;
             }
 
@@ -52,9 +52,7 @@ namespace LiteReader
                     {
                         using (PasswordDialog dialog = new PasswordDialog(Path.GetFileName(path)))
                         {
-                            _globalKeys.ArrowsActive = false;
                             DialogResult result = dialog.ShowDialog(this);
-                            UpdateGlobalKeyState();
                             if (result != DialogResult.OK) return;
                             password = dialog.Password;
                         }
@@ -65,7 +63,7 @@ namespace LiteReader
                 }
                 catch (Exception ex)
                 {
-                    MessageBox.Show(this, "打开失败：" + ex.Message, "LiteReader", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                    MessageBox.Show(this, UiStrings.F(UiString.OpenFailed, ex.Message), "LiteReader", MessageBoxButtons.OK, MessageBoxIcon.Warning);
                     return;
                 }
             }
@@ -73,12 +71,13 @@ namespace LiteReader
             if (_engine.PageCount <= 0)
             {
                 _engine.CloseDocument();
-                Toast.ShowTip(this, "这个 PDF 没有页面");
+                Toast.ShowTip(this, UiStrings.S(UiString.PdfNoPages));
                 return;
             }
 
             _docPath = path;
             _settings.AddRecent(path);
+            _settings.Save();   // 立即落盘：即使随后异常退出，最近列表也不会丢
             ClearSelection();
             _cache.Clear();
             _pending.Clear();
@@ -93,7 +92,6 @@ namespace LiteReader
             ApplyDocumentAspect();
             if (_layout.SinglePage) ApplyPageAspect();
             Invalidate();
-            UpdateGlobalKeyState();
             if (_settings.GlobalScreenshot) ApplyScreenshotHotkey(true, true);
             Diag.Log(string.Format("open '{0}' pages={1} size0={2:F1}x{3:F1} mode={4}",
                 path, _engine.PageCount, _engine.GetPageSize(0).Width, _engine.GetPageSize(0).Height,
@@ -110,10 +108,15 @@ namespace LiteReader
             _cache.Clear();
             _pending.Clear();
             ClearSelection();
+            // 回到首页时顶部条必须重新出现（它承载关闭/最小化按钮），
+            // 否则会在单页模式自动隐藏后一直看不见。
+            _chromeTimer.Stop();
+            _chromeVisible = true;
+            _homeScrollX = 0;
+            _homeScrollY = 0;
             UpdateLayout();
             UpdateTitle();
             Invalidate();
-            UpdateGlobalKeyState();
         }
 
         private void UpdateTitle()
@@ -161,7 +164,6 @@ namespace LiteReader
                 ClearSelection();
                 Invalidate();
             }
-            UpdateGlobalKeyState();
         }
 
         private void ScrollBy(int direction, bool pageSized)
@@ -250,8 +252,31 @@ namespace LiteReader
             UpdateLayout();
             if (!enteringSingle) _layout.ScrollToPage(page);
             Invalidate();
-            UpdateGlobalKeyState();
-            Toast.ShowTip(this, enteringSingle ? "单页模式（滚轮 / 方向键翻页）" : "连续滚动模式");
+            Toast.ShowTip(this, UiStrings.S(enteringSingle ? UiString.SinglePageModeTip : UiString.ContinuousModeTip));
+        }
+
+        // 按页面宽高比求窗口客户区尺寸：先按高度起算，再用工作区 92% 为上限等比缩，
+        // 最后按最小尺寸*等比*补足。任何一步都保持 client 宽高比 == ratio，
+        // 避免以前“宽、高分别 clamp”把比例夹坏、单页显示出现左右黑边。
+        private Size FitClientToRatio(double ratio)
+        {
+            Rectangle work = Screen.FromControl(this).WorkingArea;
+            int frameW = Width - ClientSize.Width;
+            int frameH = Height - ClientSize.Height;
+            double maxW = Math.Max(DpiUtil.Px(200), work.Width * 0.92 - frameW);
+            double maxH = Math.Max(DpiUtil.Px(200), work.Height * 0.92 - frameH);
+            double minW = Math.Max(1, MinimumSize.Width - frameW);
+            double minH = Math.Max(1, MinimumSize.Height - frameH);
+
+            double h = Math.Min(Math.Max(ClientSize.Height, minH), maxH);
+            double w = h * ratio;
+            if (w > maxW) { w = maxW; h = w / ratio; }
+            if (w < minW) { w = minW; h = w / ratio; }
+            if (h > maxH) { h = maxH; w = h * ratio; }
+            if (h < minH) { h = minH; w = h * ratio; }
+            if (w > maxW) { w = maxW; h = w / ratio; }
+
+            return new Size((int)Math.Round(w) + frameW, (int)Math.Round(h) + frameH);
         }
 
         private void ApplyPageAspect()
@@ -265,42 +290,22 @@ namespace LiteReader
             SizeF page = _engine.GetPageSize(_layout.SingleIndex);
             if (page.Width <= 0 || page.Height <= 0) return;
 
+            double ratio = page.Width / page.Height;
+            Size target = FitClientToRatio(ratio);
+            if (Math.Abs(target.Width - Width) <= 1 && Math.Abs(target.Height - Height) <= 1) return;
+
             Rectangle work = Screen.FromControl(this).WorkingArea;
-            int frameW = Width - ClientSize.Width;
-            int frameH = Height - ClientSize.Height;
-            double maxClientW = work.Width * 0.92 - frameW;
-            double maxClientH = work.Height * 0.92 - frameH;
-
-            double clientH = ClientSize.Height;
-            double clientW = clientH * (page.Width / page.Height);
-            if (clientW > maxClientW)
-            {
-                clientW = maxClientW;
-                clientH = clientW * page.Height / page.Width;
-            }
-            if (clientH > maxClientH)
-            {
-                clientH = maxClientH;
-                clientW = clientH * page.Width / page.Height;
-            }
-
-            int targetW = (int)Math.Round(clientW) + frameW;
-            int targetH = (int)Math.Round(clientH) + frameH;
-            if (targetW < MinimumSize.Width) targetW = MinimumSize.Width;
-            if (targetH < MinimumSize.Height) targetH = MinimumSize.Height;
-            if (Math.Abs(targetW - Width) <= 1 && Math.Abs(targetH - Height) <= 1) return;
-
-            Width = targetW;
-            Height = targetH;
+            Width = target.Width;
+            Height = target.Height;
             if (Right > work.Right) Left = Math.Max(work.Left, work.Right - Width);
             if (Bottom > work.Bottom) Top = Math.Max(work.Top, work.Bottom - Height);
             if (Left < work.Left) Left = work.Left;
             if (Top < work.Top) Top = work.Top;
-            _aspectRatio = page.Width / page.Height;
+            _aspectRatio = ratio;
             _aspectLastClientW = ClientSize.Width;
             _aspectLastClientH = ClientSize.Height;
             Diag.Log(string.Format("aspect page={0:F1}x{1:F1} target={2}x{3} actual={4}x{5} client={6}x{7}",
-                page.Width, page.Height, targetW, targetH, Width, Height, ClientSize.Width, ClientSize.Height));
+                page.Width, page.Height, target.Width, target.Height, Width, Height, ClientSize.Width, ClientSize.Height));
         }
 
         private double DocumentAspectRatio()
@@ -329,22 +334,8 @@ namespace LiteReader
                 ClientSize.Width, ClientSize.Height, MinimumSize.Width, MinimumSize.Height, ratio,
                 Width - ClientSize.Width, Height - ClientSize.Height));
 
-            Rectangle work = Screen.FromControl(this).WorkingArea;
-            int frameW = Width - ClientSize.Width;
-            int frameH = Height - ClientSize.Height;
-            double maxClientW = work.Width * 0.92 - frameW;
-            double maxClientH = work.Height * 0.92 - frameH;
-
-            double clientH = Math.Max(ClientSize.Height, MinimumSize.Height - frameH);
-            double clientW = clientH * ratio;
-            if (clientW > maxClientW) { clientW = maxClientW; clientH = clientW / ratio; }
-            if (clientH > maxClientH) { clientH = maxClientH; clientW = clientH * ratio; }
-
-            int targetW = (int)Math.Round(clientW) + frameW;
-            int targetH = (int)Math.Round(clientH) + frameH;
-            if (targetW < MinimumSize.Width) targetW = MinimumSize.Width;
-            if (targetH < MinimumSize.Height) targetH = MinimumSize.Height;
-            if (Math.Abs(targetW - Width) <= 1 && Math.Abs(targetH - Height) <= 1)
+            Size target = FitClientToRatio(ratio);
+            if (Math.Abs(target.Width - Width) <= 1 && Math.Abs(target.Height - Height) <= 1)
             {
                 _aspectLastClientW = ClientSize.Width;
                 _aspectLastClientH = ClientSize.Height;
@@ -353,12 +344,13 @@ namespace LiteReader
             _applyingAspect = true;
             try
             {
-                ClientSize = new Size((int)Math.Round(clientW), (int)Math.Round(clientH));
+                Size = target;
             }
             finally
             {
                 _applyingAspect = false;
             }
+            Rectangle work = Screen.FromControl(this).WorkingArea;
             if (Right > work.Right) Left = Math.Max(work.Left, work.Right - Width);
             if (Bottom > work.Bottom) Top = Math.Max(work.Top, work.Bottom - Height);
             if (Left < work.Left) Left = work.Left;
@@ -376,11 +368,11 @@ namespace LiteReader
             if (_settings.LockAspect)
             {
                 ApplyDocumentAspect();
-                Toast.ShowTip(this, "窗口比例：锁定");
+                Toast.ShowTip(this, UiStrings.S(UiString.AspectLocked));
             }
             else
             {
-                Toast.ShowTip(this, "窗口比例：自由");
+                Toast.ShowTip(this, UiStrings.S(UiString.AspectFree));
             }
         }
 
@@ -411,7 +403,6 @@ namespace LiteReader
             }
             UpdateLayout();
             Invalidate();
-            UpdateGlobalKeyState();
         }
 
         private void ToggleTopMost()
@@ -419,7 +410,7 @@ namespace LiteReader
             _settings.TopMost = !TopMost;
             TopMost = _settings.TopMost;
             Invalidate(new Rectangle(0, 0, ClientSize.Width, Math.Max(StripHeight, 1)));
-            Toast.ShowTip(this, TopMost ? "窗口已置顶" : "已取消置顶");
+            Toast.ShowTip(this, UiStrings.S(TopMost ? UiString.WindowPinned : UiString.WindowUnpinned));
         }
 
         private void ToggleBorderless()
@@ -429,39 +420,32 @@ namespace LiteReader
             _chromeVisible = true;
             UpdateLayout();
             Invalidate();
-            Toast.ShowTip(this, _settings.Borderless ? "无边框模式" : "系统边框模式");
+            Toast.ShowTip(this, UiStrings.S(_settings.Borderless ? UiString.BorderlessMode : UiString.SystemBorderMode));
         }
 
         private void ToggleFollowAspect()
         {
             _settings.FollowPageAspect = !_settings.FollowPageAspect;
             if (_settings.FollowPageAspect && _layout.SinglePage) ApplyPageAspect();
-            Toast.ShowTip(this, _settings.FollowPageAspect ? "窗口比例跟随页面：开" : "窗口比例跟随页面：关");
-        }
-
-        private void ToggleGlobalArrows()
-        {
-            _settings.GlobalArrows = !_settings.GlobalArrows;
-            UpdateGlobalKeyState();
-            if (_settings.GlobalArrows && !_globalKeys.HookInstalled)
-            {
-                Toast.ShowTip(this, "键盘钩子安装失败（错误码 " + _globalKeys.InstallError + "）：仅窗口内方向键可用");
-            }
-            else
-            {
-                Toast.ShowTip(this, _settings.GlobalArrows
-                    ? "全局方向键翻页：开（窗口可见时拦截 ↑ ↓）"
-                    : "全局方向键翻页：关");
-            }
-            Invalidate(new Rectangle(0, 0, ClientSize.Width, Math.Max(StripHeight, 1)));
+            Toast.ShowTip(this, UiStrings.S(_settings.FollowPageAspect ? UiString.FollowAspectOn : UiString.FollowAspectOff));
         }
 
         private void ToggleGlobalScreenshot()
         {
             _settings.GlobalScreenshot = !_settings.GlobalScreenshot;
             ApplyScreenshotHotkey(_settings.GlobalScreenshot, true);
-            Toast.ShowTip(this, _settings.GlobalScreenshot ? "全局 Ctrl+Q 截图：开" : "全局 Ctrl+Q 截图：关");
+            Toast.ShowTip(this, UiStrings.S(_settings.GlobalScreenshot ? UiString.GlobalScreenshotOn : UiString.GlobalScreenshotOff));
             Invalidate(new Rectangle(0, 0, ClientSize.Width, Math.Max(StripHeight, 1)));
+        }
+
+        /// <summary>选中文字后自动复制到剪贴板（默认关闭，只保留划线高亮）。</summary>
+        private void ToggleAutoCopySelection()
+        {
+            _settings.AutoCopySelection = !_settings.AutoCopySelection;
+            _settings.Save();
+            Toast.ShowTip(this, _settings.AutoCopySelection
+                ? UiStrings.S(UiString.AutoCopyOn)
+                : UiStrings.S(UiString.AutoCopyOff));
         }
 
         // ---------------- 截图 ----------------
@@ -489,13 +473,13 @@ namespace LiteReader
         {
             if (_engine.PageCount <= 0)
             {
-                Toast.ShowTip(this, "请先打开 PDF 再截图");
+                Toast.ShowTip(this, UiStrings.S(UiString.ScreenshotNeedDoc));
                 return;
             }
             Rectangle area = PageAreaOnClient();
             if (area.Width < 4 || area.Height < 4)
             {
-                Toast.ShowTip(this, "当前没有可见的页面区域");
+                Toast.ShowTip(this, UiStrings.S(UiString.ScreenshotNoArea));
                 return;
             }
 
@@ -563,8 +547,8 @@ namespace LiteReader
                 output.Dispose();
             }
 
-            if (copied) Toast.ShowTip(this, "已复制页面区域 " + area.Width + "×" + area.Height + " 到剪贴板");
-            else Toast.ShowTip(this, "复制失败：剪贴板被其他程序占用");
+            if (copied) Toast.ShowTip(this, UiStrings.F(UiString.ScreenshotCopied, area.Width, area.Height));
+            else Toast.ShowTip(this, UiStrings.S(UiString.ClipboardBusy));
         }
 
         private static bool SetClipboardImage(Bitmap bitmap)

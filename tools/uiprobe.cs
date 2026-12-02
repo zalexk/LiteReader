@@ -31,6 +31,12 @@ internal static class UiProbe
     private static extern bool GetWindowRect(IntPtr hWnd, out RECT rect);
 
     [DllImport("user32.dll")]
+    private static extern bool GetClientRect(IntPtr hWnd, out RECT rect);
+
+    [DllImport("user32.dll")]
+    private static extern uint GetDpiForWindow(IntPtr hWnd);
+
+    [DllImport("user32.dll")]
     private static extern bool PostMessage(IntPtr hWnd, uint msg, IntPtr wParam, IntPtr lParam);
 
     [DllImport("user32.dll")]
@@ -349,6 +355,25 @@ internal static class UiProbe
                 int delta = lower.EndsWith("up") ? 120 : -120;
                 PostMessage(hwnd, 0x020A, (IntPtr)(delta << 16), (IntPtr)MouseLParam(400, 400));
                 Thread.Sleep(120);
+            }
+            else if (lower == "clickfull")
+            {
+                // 点击顶部条上的全屏按钮（按 DPI 缩放后的按钮布局计算中心点）
+                RECT rc;
+                GetClientRect(hwnd, out rc);
+                double sc = GetDpiForWindow(hwnd) / 96.0;
+                int bsize = (int)Math.Round(26 * sc) - (int)Math.Round(8 * sc);
+                int gap = Math.Max(1, (int)Math.Round(2 * sc));
+                int margin = (int)Math.Round(10 * sc);
+                int x = rc.Right - margin - 2 * (bsize + gap) - bsize / 2;
+                int y = (int)Math.Round(4 * sc) + bsize / 2;
+                Console.WriteLine("  clickfull at " + x + "," + y + " client=" + rc.Right + "x" + rc.Bottom);
+                PostMessage(hwnd, 0x0200, (IntPtr)0, (IntPtr)MouseLParam(x, y));
+                Thread.Sleep(350);
+                PostMessage(hwnd, 0x0201, (IntPtr)1, (IntPtr)MouseLParam(x, y));
+                Thread.Sleep(40);
+                PostMessage(hwnd, 0x0202, (IntPtr)0, (IntPtr)MouseLParam(x, y));
+                Thread.Sleep(600);
             }
             else if (lower.StartsWith("rclick:"))
             {

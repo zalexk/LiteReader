@@ -15,9 +15,6 @@ namespace LiteReader.App
         [System.Runtime.InteropServices.DllImport("kernel32.dll", CharSet = System.Runtime.InteropServices.CharSet.Unicode, SetLastError = true)]
         private static extern IntPtr LoadLibraryW(string fileName);
 
-        [System.Runtime.InteropServices.DllImport("kernel32.dll", CharSet = System.Runtime.InteropServices.CharSet.Unicode, SetLastError = true)]
-        private static extern bool SetDllDirectoryW(string path);
-
         public static string LoadedPath
         {
             get { return _loadedPath; }
@@ -32,7 +29,7 @@ namespace LiteReader.App
                 byte[] compressed = ReadResource(ResourceName);
                 if (compressed == null || compressed.Length == 0)
                 {
-                    error = "程序资源中缺少 PDF 引擎（pdfium.dll.deflate），请重新构建。";
+                    error = UiStrings.S(UiString.EngineMissing);
                     return false;
                 }
                 string hash = Sha256(compressed).Substring(0, 16);
@@ -53,7 +50,7 @@ namespace LiteReader.App
                                 raw = Inflate(compressed);
                                 if (raw == null || raw.Length < 1024 * 1024)
                                 {
-                                    error = "PDF 引擎解压失败（资源损坏）。";
+                                    error = UiStrings.S(UiString.EngineInflateFailed);
                                     return false;
                                 }
                             }
@@ -73,16 +70,16 @@ namespace LiteReader.App
                 }
                 if (dllPath == null)
                 {
-                    error = "无法释放 PDF 引擎（所有缓存目录都不可写）：\r\n" + string.Join("\r\n", failures.ToArray());
+                    error = UiStrings.F(UiString.EngineNoDir, string.Join("\r\n", failures.ToArray()));
                     return false;
                 }
 
-                // DllImport("pdfium.dll") 依赖同目录搜索：显式把目录加入 DLL 搜索路径
-                SetDllDirectoryW(folder);
+                // 按完整路径加载：模块一旦加载，DllImport("pdfium.dll") 会按模块名命中它，
+                // 因此不需要 SetDllDirectory 去改进程级 DLL 搜索路径——那正是恶意加载器的常用特征。
                 IntPtr module = LoadLibraryW(dllPath);
                 if (module == IntPtr.Zero)
                 {
-                    error = "无法加载 PDF 引擎：" + dllPath + "（错误码 " + System.Runtime.InteropServices.Marshal.GetLastWin32Error() + "）";
+                    error = UiStrings.F(UiString.EngineLoadFailed, dllPath, System.Runtime.InteropServices.Marshal.GetLastWin32Error());
                     return false;
                 }
                 _loadedPath = dllPath;
@@ -90,12 +87,16 @@ namespace LiteReader.App
             }
             catch (Exception ex)
             {
-                error = "初始化 PDF 引擎失败：" + ex.Message;
+                error = UiStrings.F(UiString.EngineInitFailed, ex.Message);
                 return false;
             }
         }
 
-        /// <summary>按优先级给出可用的 pdfium 缓存目录：显式指定 > 便携（exe 旁） > 用户目录 > 临时目录。</summary>
+        /// <summary>
+        /// 按优先级给出可用的 pdfium 缓存目录：显式指定 > 便携（exe 旁） > 用户目录。
+        /// 刻意不使用 %TEMP%：「往临时目录释放 DLL 再 LoadLibrary」是恶意加载器的典型行为，
+        /// 杀软的启发式会因此把整个程序判成释放器（dropper）。
+        /// </summary>
         private static string[] CandidateDirectories(string hash)
         {
             List<string> list = new List<string>();
@@ -119,13 +120,6 @@ namespace LiteReader.App
             if (!string.IsNullOrEmpty(local))
             {
                 list.Add(Path.Combine(Path.Combine(local, "LiteReader"), "pdfium-" + hash));
-            }
-            try
-            {
-                list.Add(Path.Combine(Path.Combine(Path.GetTempPath(), "LiteReader"), "pdfium-" + hash));
-            }
-            catch (Exception)
-            {
             }
             return list.ToArray();
         }

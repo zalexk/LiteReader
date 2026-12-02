@@ -27,6 +27,7 @@ namespace LiteReader
         private const int WMSZ_BOTTOMRIGHT = 8;
         private const int HTCLIENT = 1;
         private const int HTCAPTION = 2;
+        private const int WM_NCLBUTTONDBLCLK = 0x00A3;
         private const int HTLEFT = 10;
         private const int HTRIGHT = 11;
         private const int HTTOP = 12;
@@ -66,6 +67,14 @@ namespace LiteReader
             }
             if (_sizingHandled(ref m)) return;
             if (_globalKeys != null && _globalKeys.TryHandleMessage(ref m)) return;
+            if (m.Msg == WM_NCLBUTTONDBLCLK && _settings.Borderless && m.WParam.ToInt32() == HTCAPTION)
+            {
+                // 顶部条在 NCHITTEST 里被声明为 HTCAPTION，系统于是把双击解释成
+                // “最大化标题栏”。无边框下最大化看起来像全屏，而拖拽逻辑只处理
+                // Normal 状态，窗口就“既像全屏又拖不动”。这里直接吞掉双击，
+                // 保留“按住顶部条拖动”。
+                return;
+            }
 
             base.WndProc(ref m);
 
@@ -231,7 +240,8 @@ namespace LiteReader
 
         private bool IsChromeButton(Point client)
         {
-            return _btnPin.Contains(client) || _btnMin.Contains(client) || _btnClose.Contains(client);
+            return _btnPin.Contains(client) || _btnFull.Contains(client) ||
+                   _btnMin.Contains(client) || _btnClose.Contains(client);
         }
 
         // ---------------- 鼠标 ----------------
@@ -252,6 +262,7 @@ namespace LiteReader
             if (_settings.Borderless && _chromeVisible && e.Y < StripHeight)
             {
                 if (_btnPin.Contains(e.Location)) { ToggleTopMost(); return; }
+                if (_btnFull.Contains(e.Location)) { ToggleFullscreen(); return; }
                 if (_btnMin.Contains(e.Location)) { WindowState = FormWindowState.Minimized; return; }
                 if (_btnClose.Contains(e.Location)) { Close(); return; }
             }
@@ -291,8 +302,10 @@ namespace LiteReader
             _mouseInside = true;
             _lastMouse = e.Location;
 
-            if (ChromeAutoHide && !_chromeVisible && e.Y >= 0 && e.Y < DpiUtil.Px(48))
+            bool chromeHoverZone = e.Y >= 0 && e.Y < DpiUtil.Px(48);
+            if (!_chromeVisible && chromeHoverZone)
             {
+                // 首页没有“自动隐藏”的概念；文档模式下鼠标靠近顶部也重新唤出
                 _chromeVisible = true;
                 Invalidate();
             }
@@ -306,6 +319,7 @@ namespace LiteReader
             if (_settings.Borderless && _chromeVisible && e.Y >= 0 && e.Y < StripHeight)
             {
                 if (_btnPin.Contains(e.Location)) hover = 1;
+                else if (_btnFull.Contains(e.Location)) hover = 4;
                 else if (_btnMin.Contains(e.Location)) hover = 2;
                 else if (_btnClose.Contains(e.Location)) hover = 3;
             }
@@ -368,10 +382,20 @@ namespace LiteReader
             }
             if (_selecting)
             {
+                bool moved = _selectionMoved;
                 _selecting = false;
                 Capture = false;
-                if (!_selectionMoved && e.Button == MouseButtons.Left) ClearSelection();
+                if (!moved && e.Button == MouseButtons.Left)
+                {
+                    ClearSelection();
+                }
+                else if (moved && _settings.AutoCopySelection)
+                {
+                    // 默认关闭：只保留划线高亮，由用户 Ctrl+C 复制。
+                    CopySelection();
+                }
             }
+            HomeMouseUp();
         }
 
         protected override void OnMouseLeave(EventArgs e)
@@ -389,7 +413,12 @@ namespace LiteReader
         protected override void OnMouseWheel(MouseEventArgs e)
         {
             base.OnMouseWheel(e);
-            if (_engine.PageCount <= 0) return;
+            if (_engine.PageCount <= 0)
+            {
+                // 首页：滚轮滚动最近打开列表（内容超出窗口时）
+                ScrollHomeByWheel(e.Delta);
+                return;
+            }
 
             if ((ModifierKeys & Keys.Control) != 0)
             {
@@ -679,17 +708,17 @@ namespace LiteReader
             string text = GetSelectionText();
             if (string.IsNullOrEmpty(text))
             {
-                Toast.ShowTip(this, "没有选中文字");
+                Toast.ShowTip(this, UiStrings.S(UiString.NoSelection));
                 return;
             }
             try
             {
                 Clipboard.SetText(text);
-                Toast.ShowTip(this, "已复制 " + text.Length + " 个字符到剪贴板");
+                Toast.ShowTip(this, UiStrings.F(UiString.CopiedChars, text.Length));
             }
             catch (Exception)
             {
-                Toast.ShowTip(this, "复制失败：剪贴板被其他程序占用");
+                Toast.ShowTip(this, UiStrings.S(UiString.ClipboardBusy));
             }
         }
 
@@ -700,7 +729,7 @@ namespace LiteReader
             int count = _engine.GetCharCount(page);
             if (count <= 0)
             {
-                Toast.ShowTip(this, "本页没有可复制的文字（可能是扫描件）");
+                Toast.ShowTip(this, UiStrings.S(UiString.NoTextOnPage));
                 return;
             }
             _selAnchorPage = page;
@@ -713,28 +742,7 @@ namespace LiteReader
 
         // ---------------- 全局快捷键状态 ----------------
 
-        private bool _lastGlobalArrowsActive;
 
-        private void UpdateGlobalKeyState()
-        {
-            if (_globalKeys == null || _engine == null) return;
-            bool active = _settings.GlobalArrows && Visible &&
-                          WindowState != FormWindowState.Minimized &&
-                          !_menuOpen && _engine.PageCount > 0;
-            if (active != _lastGlobalArrowsActive)
-            {
-                _lastGlobalArrowsActive = active;
-                App.Diag.Log("global-arrows active=" + active
-                    + " setting=" + _settings.GlobalArrows
-                    + " visible=" + Visible
-                    + " state=" + WindowState
-                    + " menu=" + _menuOpen
-                    + " pages=" + _engine.PageCount
-                    + " hook=" + _globalKeys.HookInstalled
-                    + " hookErr=" + _globalKeys.InstallError);
-            }
-            _globalKeys.ArrowsActive = active;
-        }
 
         private void ApplyScreenshotHotkey(bool enable, bool notify)
         {
@@ -743,7 +751,7 @@ namespace LiteReader
             bool ok = _globalKeys.SetScreenshotHotkey(enable);
             if (enable && !ok && notify && !wasEnabled)
             {
-                Toast.ShowTip(this, "Ctrl+Q 已被其他程序占用，仅窗口内可用");
+                Toast.ShowTip(this, UiStrings.S(UiString.HotkeyBusy));
             }
         }
 

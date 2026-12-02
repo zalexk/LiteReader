@@ -28,15 +28,15 @@ namespace LiteReader
             _settings.Theme = theme;
             _settings.Save();
             ApplyTheme();
-            string label = theme == "light" ? "日间模式" : (theme == "dark" ? "暗黑模式" : "跟随系统");
-            Toast.ShowTip(this, "主题：" + label);
+            string label = UiStrings.S(theme == "light" ? UiString.ThemeLight : (theme == "dark" ? UiString.ThemeDark : UiString.FollowSystem));
+            Toast.ShowTip(this, UiStrings.F(UiString.ThemeTip, label));
         }
 
         private void ToggleOpenLastOnStart()
         {
             _settings.OpenLastOnStart = !_settings.OpenLastOnStart;
             _settings.Save();
-            Toast.ShowTip(this, _settings.OpenLastOnStart ? "启动时自动打开上次的文件" : "启动时显示首页");
+            Toast.ShowTip(this, UiStrings.S(_settings.OpenLastOnStart ? UiString.OpenLastOnStart : UiString.ShowHomeOnStart));
         }
     }
 }

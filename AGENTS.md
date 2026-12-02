@@ -98,6 +98,7 @@ out\tools\uiprobe.exe dist\LiteReader.exe samples\4x3-text.pdf out\shot.png "M,w
 
 - 窗口尺寸、边距、字体等一律经 `App\DpiUtil.cs` 的 `Px()` 做 DPI 换算，不要写死物理像素。
 - 配置集中在 `App\Settings.cs`（`settings.ini`，exe 同目录；不可写时回落 `%APPDATA%\LiteReader`）。新增开关要同时更新 `Settings`、菜单/快捷键、README 的配置表。
+- 界面文案统一放在 `App\UiStrings.cs`（`UiString` 枚举 + 简 / 繁 / 英三语表），不要在 UI 代码里硬编码界面字面量；新增文案时三种语言一起补，占位符保持一致。语言由 `MainForm.Language.cs` 切换，切完要 `UiFont.Reset()`、重设 `Font`、`DisposeHomeFonts()` 并重绘。
 - 渲染缓存有上限（`CacheLimitMb`，默认 192 MB）。改动瓦片缓存时注意 LRU 与释放。
 - 单实例通过命名互斥量实现；测试可用环境变量 `LITEREADER_INSTANCE` 覆盖实例名，避免和正在运行的窗口冲突。
 - `tests\*.cs` 通过反射读取 `MainForm` 的私有字段（`_layout`、`_selAnchorPage`、`_selAnchorChar`、`_selFocusPage`、`_selFocusChar`、`_selRects`、`_engine`）。重命名字段时同步改测试，或改用公开 API。
@@ -114,12 +115,15 @@ src\                      应用源码（C# 5，全部由通配符编译）
   MainForm.Menu.cs        右键菜单
   MainForm.Home.cs        首页：打开入口 / 最近打开 / 缩略图 / 拖放提示
   MainForm.Theme.cs       主题应用与切换
+  MainForm.Language.cs    界面语言切换（简 / 繁 / 英）
   Pdf\Pdfium.cs           PDFium P/Invoke 声明
   Pdf\PdfEngine.cs        渲染线程、页面/文字缓存、瓦片渲染
   Pdf\PageLayout.cs       连续/单页布局与坐标换算
   Pdf\PageTransform.cs    页面旋转坐标变换
   Pdf\TileCache.cs        LRU 瓦片缓存
   App\Settings.cs         settings.ini 读写
+  App\UiStrings.cs        界面文案表（简 / 繁 / 英）
+  App\UiFont.cs           按语言选择界面字体
   App\ResourceDll.cs      内置 PDFium 释放与加载
   App\SingleInstance.cs   单实例 + WM_COPYDATA 传文件
   App\ThumbnailLoader.cs  首页缩略图异步渲染

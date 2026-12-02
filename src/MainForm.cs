@@ -134,6 +134,7 @@ namespace LiteReader
         // 可点击区域（每次绘制时刷新）
         private Rectangle _btnPin = Rectangle.Empty;
         private Rectangle _btnMin = Rectangle.Empty;
+        private Rectangle _btnFull = Rectangle.Empty;
         private Rectangle _btnClose = Rectangle.Empty;
         private Rectangle _scrollThumb = Rectangle.Empty;
         private Rectangle _scrollHit = Rectangle.Empty;
@@ -143,6 +144,7 @@ namespace LiteReader
         {
             _settings = Settings.Load();
             if (!string.IsNullOrEmpty(themeOverride)) _settings.Theme = themeOverride;
+            InitializeLanguage();
             _scale = DpiUtil.Scale;
 
             SuspendLayout();
@@ -154,7 +156,6 @@ namespace LiteReader
             BackColor = BackgroundColor;
             MinimumSize = new Size(DpiUtil.Px(380), DpiUtil.Px(280));
             AllowDrop = true;
-            Font = new Font("Microsoft YaHei UI", 9f, FontStyle.Regular, GraphicsUnit.Point);
             AutoScaleMode = AutoScaleMode.None;
 
             ApplyWindowOptions();
@@ -165,9 +166,9 @@ namespace LiteReader
 
             _globalKeys = new GlobalKeys(this);
             _globalKeys.Trace = App.Diag.Log;
-            _globalKeys.ArrowUp += delegate { OnArrowKey(true); };
-            _globalKeys.ArrowDown += delegate { OnArrowKey(false); };
             _globalKeys.ScreenshotHotkey += delegate { TakeScreenshot(); };
+
+            // 全局方向键默认关闭；只有用户显式开启过，才在启动时安装键盘钩子（否则完全不留钩子）。
 
             _chromeTimer = new Timer();
             _chromeTimer.Interval = 2400;
@@ -330,7 +331,6 @@ namespace LiteReader
             base.OnResize(e);
             EnforceAspectRatio();
             UpdateLayout();
-            UpdateGlobalKeyState();
             _suspendTiles = true;
             if (_resizeTimer != null)
             {
@@ -380,8 +380,12 @@ namespace LiteReader
                 newH = c.Height;
                 newW = (int)Math.Round(c.Height * _aspectRatio);
             }
-            if (newW < MinimumSize.Width) newW = MinimumSize.Width;
-            if (newH < MinimumSize.Height) newH = MinimumSize.Height;
+            // 最小尺寸也要等比：以前宽高分别 clamp 会把页面比例夹坏，单页模式出现黑边
+            int minW = Math.Max(1, MinimumSize.Width);
+            int minH = Math.Max(1, MinimumSize.Height);
+            if (newW < minW) { newW = minW; newH = (int)Math.Round(newW / _aspectRatio); }
+            if (newH < minH) { newH = minH; newW = (int)Math.Round(newH * _aspectRatio); }
+            if (newW < minW) { newW = minW; newH = (int)Math.Round(newW / _aspectRatio); }
             if (Math.Abs(newW - c.Width) <= 1 && Math.Abs(newH - c.Height) <= 1)
             {
                 _aspectLastClientW = c.Width;
@@ -421,7 +425,6 @@ namespace LiteReader
         protected override void OnHandleCreated(EventArgs e)
         {
             base.OnHandleCreated(e);
-            UpdateGlobalKeyState();
             ApplyScreenshotHotkey(_settings.GlobalScreenshot, false);
             if (_settings.Borderless) App.WindowFx.ApplyRoundedCorners(this, true);
             ApplyTitleBarTheme();
@@ -437,7 +440,6 @@ namespace LiteReader
                 ApplyDocumentAspect();
                 if (_layout.SinglePage) ApplyPageAspect();
             }
-            UpdateGlobalKeyState();
             Invalidate();
             if (ChromeAutoHide) _chromeTimer.Start();   // 启动后 2.4s 收起顶部条
             LogWindowState();
@@ -446,19 +448,16 @@ namespace LiteReader
         protected override void OnVisibleChanged(EventArgs e)
         {
             base.OnVisibleChanged(e);
-            UpdateGlobalKeyState();
         }
 
         protected override void OnActivated(EventArgs e)
         {
             base.OnActivated(e);
-            UpdateGlobalKeyState();
         }
 
         protected override void OnDeactivate(EventArgs e)
         {
             base.OnDeactivate(e);
-            UpdateGlobalKeyState();
         }
 
         protected override void OnFormClosing(FormClosingEventArgs e)
@@ -479,6 +478,7 @@ namespace LiteReader
                 if (_resizeTimer != null) _resizeTimer.Dispose();
                 DisposeContextMenu();
                 DisposeHomeFonts();
+                DisposeRetiredFonts();
                 if (_pinIconFont != null)
                 {
                     _pinIconFont.Dispose();
@@ -596,6 +596,7 @@ namespace LiteReader
         {
             DrawScrollbar(g);
             if (!_settings.Borderless) return;
+            if (_engine.PageCount <= 0) _chromeVisible = true;   // 首页始终显示顶部条（关闭/最小化入口）
             if (!_chromeVisible) return;
 
             int h = StripHeight;
@@ -615,9 +616,11 @@ namespace LiteReader
             int margin = DpiUtil.Px(10);
             _btnClose = new Rectangle(width - margin - size, DpiUtil.Px(4), size, size);
             _btnMin = new Rectangle(_btnClose.Left - size - gap, DpiUtil.Px(4), size, size);
-            _btnPin = new Rectangle(_btnMin.Left - size - gap, DpiUtil.Px(4), size, size);
+            _btnFull = new Rectangle(_btnMin.Left - size - gap, DpiUtil.Px(4), size, size);
+            _btnPin = new Rectangle(_btnFull.Left - size - gap, DpiUtil.Px(4), size, size);
 
             DrawIconButton(g, _btnPin, 1, TopMost);
+            DrawIconButton(g, _btnFull, 4, false);
             DrawIconButton(g, _btnMin, 2, false);
             DrawIconButton(g, _btnClose, 3, false);
 
@@ -643,15 +646,6 @@ namespace LiteReader
                     TextFormatFlags.VerticalCenter | TextFormatFlags.NoPrefix | TextFormatFlags.EndEllipsis);
             }
 
-            if (_globalKeys != null && _settings.GlobalArrows && _globalKeys.HookInstalled == false)
-            {
-                string warn = "全局按键不可用";
-                Size ws = TextRenderer.MeasureText(g, warn, Font, Size.Empty, TextFormatFlags.NoPrefix);
-                TextRenderer.DrawText(g, warn, Font,
-                    new Rectangle(pageX - DpiUtil.Px(16) - ws.Width, 0, ws.Width, h),
-                    Color.FromArgb(224, 150, 92),
-                    TextFormatFlags.VerticalCenter | TextFormatFlags.NoPrefix);
-            }
         }
 
         private Font _pinIconFont;
@@ -712,6 +706,29 @@ namespace LiteReader
                 {
                     // 最小化
                     g.DrawLine(pen, cx - s * 2, cy + s * 2, cx + s * 2, cy + s * 2);
+                }
+                else if (kind == 4)
+                {
+                    // 全屏 / 退出全屏：窗口态画单个方框（最大化），全屏态画两个错位方框（还原）
+                    int side = s * 2 + 2;
+                    int half = side / 2;
+                    if (!_fullscreen)
+                    {
+                        g.DrawRectangle(pen, cx - half, cy - half, side, side);
+                    }
+                    else
+                    {
+                        int off = Math.Max(2, s);
+                        Rectangle back = new Rectangle(cx - half + off, cy - half - off, side, side);
+                        Rectangle front = new Rectangle(cx - half, cy - half, side, side);
+                        g.DrawRectangle(pen, back);
+                        Color fill = hover ? Color.FromArgb(46, 46, 50) : StripColor;
+                        using (SolidBrush bg = new SolidBrush(fill))
+                        {
+                            g.FillRectangle(bg, new Rectangle(front.X - 1, front.Y - 1, front.Width + 2, front.Height + 2));
+                        }
+                        g.DrawRectangle(pen, front);
+                    }
                 }
                 else
                 {
@@ -889,6 +906,13 @@ namespace LiteReader
                 _chromeVisible = false;
                 Invalidate(new Rectangle(0, 0, ClientSize.Width, Math.Max(StripHeight, 1)));
             }
+            else if (!_chromeVisible)
+            {
+                // 首页（或单页模式下已收起）的顶部条是关闭/最小化按钮的唯一入口，
+                // 不能一直藏着；计时器走到这里就恢复显示。
+                _chromeVisible = true;
+                Invalidate(new Rectangle(0, 0, ClientSize.Width, Math.Max(StripHeight, 1)));
+            }
         }
 
         private void OnArrowKey(bool isUp)
@@ -903,5 +927,6 @@ namespace LiteReader
                 ScrollBy(isUp ? -1 : 1, true);
             }
         }
+
     }
 }

@@ -27,11 +27,28 @@ namespace LiteReader
         private readonly List<HomeRow> _homeRows = new List<HomeRow>();
         private Rectangle _homeColumn;
         private Rectangle _homeOpenButton;
+        private int _homeRowsTop;
+        private int _homeSeparatorY;
+        private Rectangle _homeRecentsLabel = Rectangle.Empty;
         private int _homeHoverRow = -1;
         private bool _homeHoverOpen;
         private bool _homeHoverDelete;
         private bool _dragHover;
         private ThumbnailLoader _thumbs;
+
+        // 首页内容可滚动：窗口矮/窄时不再压缩行高，而是像文档一样给出上下、左右滚动条
+        private double _homeScrollX;
+        private double _homeScrollY;
+        private int _homeContentHeight;
+        private int _homeContentWidth;
+        private bool _homeHasVScroll;
+        private bool _homeHasHScroll;
+        private Rectangle _homeScrollV;
+        private Rectangle _homeScrollH;
+        private bool _homeScrollVDrag;
+        private bool _homeScrollHDrag;
+        private int _homeScrollDragStart;
+        private double _homeScrollDragValue;
 
         private Font _homeWordFont;
         private Font _homeTagFont;
@@ -106,42 +123,111 @@ namespace LiteReader
         {
             int cw = ClientSize.Width;
             int ch = ClientSize.Height;
+            int padSide = DpiUtil.Px(48);
             int columnWidth = Math.Min(DpiUtil.Px(HomeColumnWidth), Math.Max(DpiUtil.Px(280), cw - DpiUtil.Px(96)));
-            int left = (cw - columnWidth) / 2;
+            // 内容比窗口更宽时允许横向滚动，不再把列继续压窄
+            _homeContentWidth = Math.Max(cw, columnWidth + padSide * 2);
+            int left = (_homeContentWidth - columnWidth) / 2;
 
-            // 顶部对齐，不再垂直居中：窗口缩放时内容不会上下漂移
-            int top = Math.Max(DpiUtil.Px(64), (int)(ch * 0.16f));
-            if (top > ch / 3) top = Math.Max(DpiUtil.Px(48), ch / 3);
-            _homeColumn = new Rectangle(left, top, columnWidth, Math.Max(0, ch - top));
+            // 窗口矮时收紧纵向节奏；再矮就交给滚动条，不再把最近列表压没
+            bool compact = ch < DpiUtil.Px(640);
+            // 顶部条是悬浮层，标题要落在它下方，不能被压住
+            int top = compact
+                ? Math.Max(DpiUtil.Px(22), StripHeight + DpiUtil.Px(12))
+                : Math.Max(Math.Max(DpiUtil.Px(64), StripHeight + DpiUtil.Px(20)), (int)(ch * 0.16f));
+            if (top > ch / 4) top = Math.Max(DpiUtil.Px(16) + StripHeight, ch / 4);
+            _homeColumn = new Rectangle(left - (int)Math.Round(_homeScrollX), top - (int)Math.Round(_homeScrollY),
+                                        columnWidth, Math.Max(0, ch - top));
 
             int y = top;
             y += DpiUtil.Px(34);                       // 标题行
-            y += DpiUtil.Px(6);
+            y += DpiUtil.Px(compact ? 2 : 6);
             y += DpiUtil.Px(20);                       // 副标题行
-            y += DpiUtil.Px(24);
-            _homeOpenButton = new Rectangle(left, y, DpiUtil.Px(136), DpiUtil.Px(40));
-            y += DpiUtil.Px(40) + DpiUtil.Px(22);      // 按钮 + 到分隔线的间距
-            y += DpiUtil.Px(18);                       // 分隔线 + 小标题
-            y += DpiUtil.Px(24);                       // 小标题到第一行
+            y += DpiUtil.Px(compact ? 14 : 24);
+            _homeOpenButton = new Rectangle(left - (int)Math.Round(_homeScrollX), y - (int)Math.Round(_homeScrollY),
+                                            DpiUtil.Px(136), DpiUtil.Px(40));
+            y += DpiUtil.Px(40);                                   // 按钮
+            y += DpiUtil.Px(compact ? 14 : 22);                    // 按钮到分隔线
+            _homeSeparatorY = y - (int)Math.Round(_homeScrollY);
+            y += DpiUtil.Px(compact ? 10 : 14);                    // 分隔线到小标题
+            int labelHeight = DpiUtil.Px(compact ? 18 : 22);
+            _homeRecentsLabel = new Rectangle(left - (int)Math.Round(_homeScrollX),
+                                             y - (int)Math.Round(_homeScrollY),
+                                             columnWidth, labelHeight);
+            y += labelHeight + DpiUtil.Px(compact ? 8 : 12);       // 小标题到第一行
+            _homeRowsTop = y - (int)Math.Round(_homeScrollY);
 
-            int rowHeight = DpiUtil.Px(HomeRowHeight);
-            int available = Math.Max(0, ch - y - DpiUtil.Px(24));
-            int maxRows = Math.Min(HomeMaxRows, available / Math.Max(1, rowHeight));
-            if (maxRows > _settings.Recent.Count) maxRows = _settings.Recent.Count;
+            int rowHeight = DpiUtil.Px(compact ? 58 : HomeRowHeight);
+            int count = Math.Min(HomeMaxRows, _settings.Recent.Count);
 
             _homeRows.Clear();
-            for (int i = 0; i < maxRows; i++)
+            for (int i = 0; i < count; i++)
             {
                 string path = _settings.Recent[i];
                 if (string.IsNullOrEmpty(path)) continue;
                 HomeRow row = new HomeRow();
                 row.FilePath = path;
-                row.Bounds = new Rectangle(left, y, columnWidth, rowHeight);
+                row.Bounds = new Rectangle(left - (int)Math.Round(_homeScrollX), y - (int)Math.Round(_homeScrollY),
+                                           columnWidth, rowHeight);
                 row.Delete = new Rectangle(row.Bounds.Right - DpiUtil.Px(40), row.Bounds.Y + (rowHeight - DpiUtil.Px(28)) / 2,
                                            DpiUtil.Px(28), DpiUtil.Px(28));
                 _homeRows.Add(row);
                 y += rowHeight;
             }
+
+            _homeContentHeight = Math.Max(ch, y + DpiUtil.Px(24));
+            ClampHomeScroll();
+            UpdateHomeScrollbars();
+            Diag.Log(string.Format("home rows={0} recent={1} content={2}x{3} client={4}x{5} hasV={6} scrollY={7:F0}",
+                _homeRows.Count, _settings.Recent.Count, _homeContentWidth, _homeContentHeight,
+                ClientSize.Width, ClientSize.Height, _homeHasVScroll, _homeScrollY));
+        }
+
+        private void ClampHomeScroll()
+        {
+            double maxX = Math.Max(0, _homeContentWidth - ClientSize.Width);
+            double maxY = Math.Max(0, _homeContentHeight - ClientSize.Height);
+            if (_homeScrollX < 0) _homeScrollX = 0;
+            else if (_homeScrollX > maxX) _homeScrollX = maxX;
+            if (_homeScrollY < 0) _homeScrollY = 0;
+            else if (_homeScrollY > maxY) _homeScrollY = maxY;
+        }
+
+        private void UpdateHomeScrollbars()
+        {
+            int bar = DpiUtil.Px(8);
+            int gap = DpiUtil.Px(2);
+            _homeHasVScroll = _homeContentHeight > ClientSize.Height;
+            _homeHasHScroll = _homeContentWidth > ClientSize.Width;
+
+            if (_homeHasVScroll)
+            {
+                int h = ClientSize.Height - gap * 2 - (_homeHasHScroll ? bar : 0);
+                _homeScrollV = new Rectangle(ClientSize.Width - gap - bar, gap, bar, Math.Max(bar, h));
+            }
+            else
+            {
+                _homeScrollV = Rectangle.Empty;
+            }
+            if (_homeHasHScroll)
+            {
+                int w = ClientSize.Width - gap * 2 - (_homeHasVScroll ? bar : 0);
+                _homeScrollH = new Rectangle(gap, ClientSize.Height - gap - bar, Math.Max(bar, w), bar);
+            }
+            else
+            {
+                _homeScrollH = Rectangle.Empty;
+            }
+        }
+
+        private void ScrollHomeByWheel(int delta)
+        {
+            LayoutHome();
+            double maxY = Math.Max(0, _homeContentHeight - ClientSize.Height);
+            _homeScrollY -= delta / 120.0 * DpiUtil.Px(64);
+            if (_homeScrollY < 0) _homeScrollY = 0;
+            else if (_homeScrollY > maxY) _homeScrollY = maxY;
+            Invalidate();
         }
 
         private void DrawHome(Graphics g)
@@ -150,6 +236,9 @@ namespace LiteReader
             if (_thumbs == null) _thumbs = new ThumbnailLoader(this);
             LayoutHome();
 
+            // 注意：不能对 Graphics 使用 TranslateTransform——TextRenderer 走 GDI，
+            // 不认 GDI+ 的世界变换，滚动后文字与缩略图会错位。
+            // LayoutHome 已经把滚动偏移直接算进各矩形坐标里。
             int x = _homeColumn.X;
             int y = _homeColumn.Y;
             int wordHeight = DpiUtil.Px(34);
@@ -159,16 +248,59 @@ namespace LiteReader
                 new Rectangle(x, y, _homeColumn.Width, wordHeight), TextColor,
                 TextFormatFlags.Left | TextFormatFlags.VerticalCenter | TextFormatFlags.NoPrefix | TextFormatFlags.NoPadding);
             y += wordHeight + DpiUtil.Px(6);
-            TextRenderer.DrawText(g, "轻量 PDF 阅读器　·　拖入文件即可打开", _homeTagFont,
+            TextRenderer.DrawText(g, UiStrings.S(UiString.HomeTagline), _homeTagFont,
                 new Rectangle(x, y, _homeColumn.Width, DpiUtil.Px(20)), DimTextColor,
                 TextFormatFlags.Left | TextFormatFlags.VerticalCenter | TextFormatFlags.NoPrefix | TextFormatFlags.NoPadding);
 
             DrawHomeOpenButton(g);
             DrawHomeRecents(g);
 
+            DrawHomeScrollbars(g);
+
             if (_dragHover)
             {
                 DrawHomeDropHint(g);
+            }
+        }
+
+        private void DrawHomeScrollbars(Graphics g)
+        {
+            if (_homeHasVScroll && _homeScrollV.Height > 0)
+            {
+                using (SolidBrush track = new SolidBrush(Color.FromArgb(18, TextColor)))
+                using (GraphicsPath trackPath = RoundRect(_homeScrollV, _homeScrollV.Width / 2))
+                {
+                    g.FillPath(track, trackPath);
+                }
+                double view = ClientSize.Height;
+                int thumbH = Math.Max(DpiUtil.Px(24), (int)Math.Round(_homeScrollV.Height * view / Math.Max(1, _homeContentHeight)));
+                double maxScroll = Math.Max(1, _homeContentHeight - view);
+                int thumbY = _homeScrollV.Y + (int)Math.Round((_homeScrollV.Height - thumbH) * (_homeScrollY / maxScroll));
+                Rectangle thumb = new Rectangle(_homeScrollV.X, thumbY, _homeScrollV.Width, thumbH);
+                using (SolidBrush brush = new SolidBrush(Color.FromArgb(150, TextColor)))
+                using (GraphicsPath thumbPath = RoundRect(thumb, thumb.Width / 2))
+                {
+                    g.FillPath(brush, thumbPath);
+                }
+            }
+
+            if (_homeHasHScroll && _homeScrollH.Width > 0)
+            {
+                using (SolidBrush track = new SolidBrush(Color.FromArgb(18, TextColor)))
+                using (GraphicsPath trackPath = RoundRect(_homeScrollH, _homeScrollH.Height / 2))
+                {
+                    g.FillPath(track, trackPath);
+                }
+                double view = ClientSize.Width;
+                int thumbW = Math.Max(DpiUtil.Px(24), (int)Math.Round(_homeScrollH.Width * view / Math.Max(1, _homeContentWidth)));
+                double maxScroll = Math.Max(1, _homeContentWidth - view);
+                int thumbX = _homeScrollH.X + (int)Math.Round((_homeScrollH.Width - thumbW) * (_homeScrollX / maxScroll));
+                Rectangle thumb = new Rectangle(thumbX, _homeScrollH.Y, thumbW, _homeScrollH.Height);
+                using (SolidBrush brush = new SolidBrush(Color.FromArgb(150, TextColor)))
+                using (GraphicsPath thumbPath = RoundRect(thumb, thumb.Height / 2))
+                {
+                    g.FillPath(brush, thumbPath);
+                }
             }
         }
 
@@ -185,7 +317,7 @@ namespace LiteReader
 
             // 图标 + 文案，整体居中
             string glyph = Glyph(GlyphFolder);
-            string text = "打开 PDF";
+            string text = UiStrings.S(UiString.OpenPdf);
             Size glyphSize = TextRenderer.MeasureText(g, glyph, _homeIconSmall, Size.Empty,
                 TextFormatFlags.NoPadding | TextFormatFlags.NoPrefix);
             Size textSize = TextRenderer.MeasureText(g, text, _homeBtnFont, Size.Empty,
@@ -204,33 +336,31 @@ namespace LiteReader
             TextRenderer.DrawText(g, "Ctrl O", _homePathFont,
                 new Rectangle(button.Right + DpiUtil.Px(12), button.Y, DpiUtil.Px(90), button.Height), DimTextColor,
                 TextFormatFlags.Left | TextFormatFlags.VerticalCenter | TextFormatFlags.NoPrefix | TextFormatFlags.NoPadding);
-
-            // 分隔线
-            int lineY = button.Bottom + DpiUtil.Px(22);
-            using (Pen pen = new Pen(StripLineColor))
-            {
-                g.DrawLine(pen, _homeColumn.X, lineY, _homeColumn.Right, lineY);
-            }
-
-            // 小标题
-            TextRenderer.DrawText(g, "最近打开", _homeLabelFont,
-                new Rectangle(_homeColumn.X, lineY + DpiUtil.Px(10), _homeColumn.Width, DpiUtil.Px(18)), DimTextColor,
-                TextFormatFlags.Left | TextFormatFlags.VerticalCenter | TextFormatFlags.NoPrefix | TextFormatFlags.NoPadding);
         }
 
         private void DrawHomeRecents(Graphics g)
         {
+            // 分隔线与“最近打开”的坐标统一由 LayoutHome 计算，保证列表不会盖住小标题
+            using (Pen pen = new Pen(StripLineColor))
+            {
+                g.DrawLine(pen, _homeColumn.X, _homeSeparatorY, _homeColumn.Right, _homeSeparatorY);
+            }
+            TextRenderer.DrawText(g, UiStrings.S(UiString.HomeRecent), _homeLabelFont, _homeRecentsLabel, DimTextColor,
+                TextFormatFlags.Left | TextFormatFlags.VerticalCenter | TextFormatFlags.NoPrefix | TextFormatFlags.NoPadding);
+
             if (_homeRows.Count == 0)
             {
-                int emptyY = _homeOpenButton.Bottom + DpiUtil.Px(22) + DpiUtil.Px(18) + DpiUtil.Px(24);
-                TextRenderer.DrawText(g, "还没有打开过文件", _homeEmptyFont,
-                    new Rectangle(_homeColumn.X, emptyY, _homeColumn.Width, DpiUtil.Px(24)), DimTextColor,
+                string emptyText = (_settings.Recent == null || _settings.Recent.Count == 0)
+                    ? UiStrings.S(UiString.HomeEmpty)
+                    : UiStrings.S(UiString.HomeRecentError);
+                TextRenderer.DrawText(g, emptyText, _homeEmptyFont,
+                    new Rectangle(_homeColumn.X, _homeRowsTop, _homeColumn.Width, DpiUtil.Px(24)), DimTextColor,
                     TextFormatFlags.Left | TextFormatFlags.VerticalCenter | TextFormatFlags.NoPrefix | TextFormatFlags.NoPadding);
                 return;
             }
 
-            int thumbWidth = DpiUtil.Px(46);
             int thumbHeight = DpiUtil.Px(64);
+            int thumbWidth = DpiUtil.Px(46);
             for (int i = 0; i < _homeRows.Count; i++)
             {
                 HomeRow row = _homeRows[i];
@@ -247,9 +377,12 @@ namespace LiteReader
                     }
                 }
 
+                // 紧凑布局下行高会变小，缩略图跟着压缩，避免溢出到相邻行
+                int rowThumbHeight = Math.Min(thumbHeight, Math.Max(DpiUtil.Px(24), row.Bounds.Height - DpiUtil.Px(8)));
+                int rowThumbWidth = Math.Max(DpiUtil.Px(18), rowThumbHeight * thumbWidth / Math.Max(1, thumbHeight));
                 Rectangle thumb = new Rectangle(row.Bounds.X + DpiUtil.Px(4),
-                                                row.Bounds.Y + (row.Bounds.Height - thumbHeight) / 2,
-                                                thumbWidth, thumbHeight);
+                                                row.Bounds.Y + (row.Bounds.Height - rowThumbHeight) / 2,
+                                                rowThumbWidth, rowThumbHeight);
                 DrawHomeThumb(g, row.FilePath, thumb);
 
                 int textLeft = thumb.Right + DpiUtil.Px(12);
@@ -347,7 +480,7 @@ namespace LiteReader
                 g.DrawRectangle(pen, inset);
             }
 
-            string hint = "松开以打开 PDF";
+            string hint = UiStrings.S(UiString.HomeDropHint);
             Size size = TextRenderer.MeasureText(g, hint, _homeNameFont, Size.Empty,
                 TextFormatFlags.NoPrefix | TextFormatFlags.NoPadding);
             Rectangle banner = new Rectangle(ClientSize.Width / 2 - size.Width / 2 - DpiUtil.Px(18),
@@ -367,12 +500,13 @@ namespace LiteReader
         {
             rowIndex = -1;
             onDelete = false;
-            onOpen = _homeOpenButton.Contains(location);
+            Point p = location;
+            onOpen = _homeOpenButton.Contains(p);
             for (int i = 0; i < _homeRows.Count; i++)
             {
-                if (!_homeRows[i].Bounds.Contains(location)) continue;
+                if (!_homeRows[i].Bounds.Contains(p)) continue;
                 rowIndex = i;
-                onDelete = _homeRows[i].Delete.Contains(location);
+                onDelete = _homeRows[i].Delete.Contains(p);
                 break;
             }
             return onOpen || rowIndex >= 0;
@@ -383,17 +517,30 @@ namespace LiteReader
             if (_engine == null || _engine.PageCount > 0) return false;
             LayoutHome();
 
+            if (_homeScrollVDrag)
+            {
+                DragHomeScrollV(location);
+                return true;
+            }
+            if (_homeScrollHDrag)
+            {
+                DragHomeScrollH(location);
+                return true;
+            }
+
             int row;
             bool onDelete;
             bool onOpen;
             HomeHit(location, out row, out onDelete, out onOpen);
+            bool onBar = (_homeHasVScroll && _homeScrollV.Contains(location)) ||
+                         (_homeHasHScroll && _homeScrollH.Contains(location));
 
             bool changed = row != _homeHoverRow || onOpen != _homeHoverOpen || onDelete != _homeHoverDelete;
             _homeHoverRow = row;
             _homeHoverOpen = onOpen;
             _homeHoverDelete = onDelete;
 
-            Cursor desired = (onOpen || row >= 0) ? Cursors.Hand : Cursors.Default;
+            Cursor desired = (onOpen || row >= 0 || onBar) ? Cursors.Hand : Cursors.Default;
             if (Cursor != desired) Cursor = desired;
             if (changed) Invalidate();
             return true;
@@ -403,6 +550,21 @@ namespace LiteReader
         {
             if (_engine == null || _engine.PageCount > 0) return false;
             LayoutHome();
+
+            if (_homeHasVScroll && _homeScrollV.Contains(location))
+            {
+                _homeScrollVDrag = true;
+                _homeScrollDragStart = location.Y;
+                _homeScrollDragValue = _homeScrollY;
+                return true;
+            }
+            if (_homeHasHScroll && _homeScrollH.Contains(location))
+            {
+                _homeScrollHDrag = true;
+                _homeScrollDragStart = location.X;
+                _homeScrollDragValue = _homeScrollX;
+                return true;
+            }
 
             int row;
             bool onDelete;
@@ -430,6 +592,30 @@ namespace LiteReader
             return false;
         }
 
+        private void HomeMouseUp()
+        {
+            _homeScrollVDrag = false;
+            _homeScrollHDrag = false;
+        }
+
+        private void DragHomeScrollV(Point location)
+        {
+            double range = Math.Max(1, _homeContentHeight - ClientSize.Height);
+            int track = Math.Max(1, _homeScrollV.Height - DpiUtil.Px(24));
+            _homeScrollY = _homeScrollDragValue + (location.Y - _homeScrollDragStart) * range / track;
+            ClampHomeScroll();
+            Invalidate();
+        }
+
+        private void DragHomeScrollH(Point location)
+        {
+            double range = Math.Max(1, _homeContentWidth - ClientSize.Width);
+            int track = Math.Max(1, _homeScrollH.Width - DpiUtil.Px(24));
+            _homeScrollX = _homeScrollDragValue + (location.X - _homeScrollDragStart) * range / track;
+            ClampHomeScroll();
+            Invalidate();
+        }
+
         private void RemoveRecent(int index)
         {
             if (index < 0 || index >= _settings.Recent.Count) return;
@@ -439,7 +625,7 @@ namespace LiteReader
             _homeHoverRow = -1;
             _homeHoverDelete = false;
             Invalidate();
-            Toast.ShowTip(this, "已从最近打开中移除：" + SafeFileName(removed));
+            Toast.ShowTip(this, UiStrings.F(UiString.RecentRemoved, SafeFileName(removed)));
         }
 
         private void SetDragHover(bool active)

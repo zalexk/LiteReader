@@ -1,12 +1,14 @@
 using System;
 using System.Drawing;
 using System.Windows.Forms;
+using LiteReader.App;
 
 namespace LiteReader.Ui
 {
     /// <summary>
     /// 关于对话框：两栏对齐排版（左栏快捷键右对齐，右栏说明左对齐），
     /// 用 TextRenderer 实测宽度排版，避免比例字体 + 中文宽度导致错位。
+    /// 文案按当前界面语言在构造时取一次，语言切换后重新打开即可。
     /// </summary>
     internal sealed class AboutDialog : Form
     {
@@ -23,29 +25,10 @@ namespace LiteReader.Ui
 
         private const string AppTitle = "LiteReader 1.0";
 
-        private static readonly string[] Intro =
-        {
-            "轻量、便携、无边框的 PDF 阅读器",
-            "单文件 exe，不写注册表，设置保存在 exe 同目录",
-            "渲染引擎：pdfium（BSD-3-Clause，内置在 exe 中）"
-        };
-
-        private const string SectionTitle = "常用操作与快捷键";
-        private const string Footer = "主题、启动行为与全局快捷键，都可以在右键菜单里调整。";
-
-        private static readonly Row[] Rows =
-        {
-            new Row("右键", "打开全部功能菜单"),
-            new Row("Ctrl+O", "打开 PDF"),
-            new Row("M", "连续滚动 / 单页演示 切换"),
-            new Row("↑ / ↓", "翻页或滚动"),
-            new Row("Ctrl+Q", "截图当前页面区域到剪贴板"),
-            new Row("双击", "选中单词，拖动可跨页选择"),
-            new Row("Ctrl+滚轮", "缩放"),
-            new Row("F11", "全屏"),
-            new Row("Esc", "退出全屏"),
-            new Row("顶部细条", "拖动窗口 / 双击最大化")
-        };
+        private readonly string[] _intro;
+        private readonly string _sectionTitle;
+        private readonly string _footer;
+        private readonly Row[] _rows;
 
         private readonly Color _backColor;
         private readonly Color _textColor;
@@ -78,7 +61,29 @@ namespace LiteReader.Ui
             _dimColor = dimColor;
             _accentColor = accentColor;
 
-            Text = "关于 LiteReader";
+            _intro = new string[]
+            {
+                UiStrings.S(UiString.AboutIntro1),
+                UiStrings.S(UiString.AboutIntro2),
+                UiStrings.S(UiString.AboutIntro3)
+            };
+            _sectionTitle = UiStrings.S(UiString.AboutSection);
+            _footer = UiStrings.S(UiString.AboutFooter);
+            _rows = new Row[]
+            {
+                new Row(UiStrings.S(UiString.AboutKeyRightClick), UiStrings.S(UiString.AboutDescMenu)),
+                new Row("Ctrl+O", UiStrings.S(UiString.OpenPdf)),
+                new Row("M", UiStrings.S(UiString.AboutDescToggleMode)),
+                new Row("↑ / ↓", UiStrings.S(UiString.AboutDescPaging)),
+                new Row("Ctrl+Q", UiStrings.S(UiString.AboutDescScreenshot)),
+                new Row(UiStrings.S(UiString.AboutKeyDoubleClick), UiStrings.S(UiString.AboutDescSelectWord)),
+                new Row(UiStrings.S(UiString.AboutKeyCtrlWheel), UiStrings.S(UiString.Zoom)),
+                new Row("F11", UiStrings.S(UiString.Fullscreen)),
+                new Row("Esc", UiStrings.S(UiString.ExitFullscreen)),
+                new Row(UiStrings.S(UiString.AboutKeyTopStrip), UiStrings.S(UiString.AboutDescDragWindow))
+            };
+
+            Text = UiStrings.S(UiString.AboutTitle);
             FormBorderStyle = FormBorderStyle.FixedDialog;
             MaximizeBox = false;
             MinimizeBox = false;
@@ -96,11 +101,10 @@ namespace LiteReader.Ui
 
         private void CreateFonts()
         {
-            FontFamily family = SystemFonts.MessageBoxFont.FontFamily;
-            _titleFont = new Font(family, 15.5f, FontStyle.Bold);
-            _bodyFont = new Font(family, 9.5f, FontStyle.Regular);
-            _sectionFont = new Font(family, 9f, FontStyle.Bold);
-            _smallFont = new Font(family, 8.75f, FontStyle.Regular);
+            _titleFont = UiFont.Create(15.5f, FontStyle.Bold);
+            _bodyFont = UiFont.Create(9.5f, FontStyle.Regular);
+            _sectionFont = UiFont.Create(9f, FontStyle.Bold);
+            _smallFont = UiFont.Create(8.75f, FontStyle.Regular);
         }
 
         private int Measure(string text, Font font)
@@ -114,26 +118,26 @@ namespace LiteReader.Ui
             _gap = App.DpiUtil.Px(26);
 
             int colWidth = 0;
-            for (int i = 0; i < Rows.Length; i++)
+            for (int i = 0; i < _rows.Length; i++)
             {
-                int w = Measure(Rows[i].Key, _bodyFont);
+                int w = Measure(_rows[i].Key, _bodyFont);
                 if (w > colWidth) colWidth = w;
             }
             int descWidth = 0;
-            for (int i = 0; i < Rows.Length; i++)
+            for (int i = 0; i < _rows.Length; i++)
             {
-                int w = Measure(Rows[i].Desc, _bodyFont);
+                int w = Measure(_rows[i].Desc, _bodyFont);
                 if (w > descWidth) descWidth = w;
             }
             int introWidth = 0;
-            for (int i = 0; i < Intro.Length; i++)
+            for (int i = 0; i < _intro.Length; i++)
             {
-                int w = Measure(Intro[i], _bodyFont);
+                int w = Measure(_intro[i], _bodyFont);
                 if (w > introWidth) introWidth = w;
             }
 
             int titleWidth = Measure(AppTitle, _titleFont);
-            int footerWidth = Measure(Footer, _smallFont);
+            int footerWidth = Measure(_footer, _smallFont);
             int rowBlockWidth = colWidth + _gap + descWidth;
             int contentWidth = Math.Max(Math.Max(titleWidth, introWidth), Math.Max(rowBlockWidth, footerWidth));
             contentWidth = Math.Max(contentWidth, App.DpiUtil.Px(360));
@@ -147,14 +151,14 @@ namespace LiteReader.Ui
             y += _titleFont.Height + App.DpiUtil.Px(12);
 
             _yIntro = y;
-            y += Intro.Length * (_bodyFont.Height + App.DpiUtil.Px(2));
+            y += _intro.Length * (_bodyFont.Height + App.DpiUtil.Px(2));
 
             y += App.DpiUtil.Px(18);
             _ySection = y;
             y += _sectionFont.Height + App.DpiUtil.Px(10);
 
             _yRows = y;
-            y += Rows.Length * rowHeight;
+            y += _rows.Length * rowHeight;
 
             y += App.DpiUtil.Px(16);
             _yFooter = y;
@@ -172,7 +176,7 @@ namespace LiteReader.Ui
         private void CreateOkButton()
         {
             Button ok = new Button();
-            ok.Text = "确定";
+            ok.Text = UiStrings.S(UiString.Ok);
             ok.FlatStyle = FlatStyle.System;
             ok.UseVisualStyleBackColor = true;
             ok.SetBounds(ClientSize.Width - _pad - App.DpiUtil.Px(96), ClientSize.Height - _pad - _buttonHeight, App.DpiUtil.Px(96), _buttonHeight);
@@ -192,24 +196,24 @@ namespace LiteReader.Ui
             TextRenderer.DrawText(g, AppTitle, _titleFont, new Point(_pad, _yTitle), _textColor, Fmt);
 
             int y = _yIntro;
-            for (int i = 0; i < Intro.Length; i++)
+            for (int i = 0; i < _intro.Length; i++)
             {
-                TextRenderer.DrawText(g, Intro[i], _bodyFont, new Point(_pad, y), i == 0 ? _textColor : _dimColor, Fmt);
+                TextRenderer.DrawText(g, _intro[i], _bodyFont, new Point(_pad, y), i == 0 ? _textColor : _dimColor, Fmt);
                 y += _bodyFont.Height + App.DpiUtil.Px(2);
             }
 
-            TextRenderer.DrawText(g, SectionTitle, _sectionFont, new Point(_pad, _ySection), _dimColor, Fmt);
+            TextRenderer.DrawText(g, _sectionTitle, _sectionFont, new Point(_pad, _ySection), _dimColor, Fmt);
 
             int rowHeight = _bodyFont.Height + App.DpiUtil.Px(9);
-            for (int i = 0; i < Rows.Length; i++)
+            for (int i = 0; i < _rows.Length; i++)
             {
                 int rowY = _yRows + i * rowHeight;
-                int keyWidth = Measure(Rows[i].Key, _bodyFont);
-                TextRenderer.DrawText(g, Rows[i].Key, _bodyFont, new Point(_colRight - keyWidth, rowY), _accentColor, Fmt);
-                TextRenderer.DrawText(g, Rows[i].Desc, _bodyFont, new Point(_descX, rowY), _textColor, Fmt);
+                int keyWidth = Measure(_rows[i].Key, _bodyFont);
+                TextRenderer.DrawText(g, _rows[i].Key, _bodyFont, new Point(_colRight - keyWidth, rowY), _accentColor, Fmt);
+                TextRenderer.DrawText(g, _rows[i].Desc, _bodyFont, new Point(_descX, rowY), _textColor, Fmt);
             }
 
-            TextRenderer.DrawText(g, Footer, _smallFont, new Point(_pad, _yFooter), _dimColor, Fmt);
+            TextRenderer.DrawText(g, _footer, _smallFont, new Point(_pad, _yFooter), _dimColor, Fmt);
 
             using (Pen pen = new Pen(Color.FromArgb(48, _dimColor), 1f))
             {

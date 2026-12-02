@@ -31,8 +31,9 @@ Automated tests cover rendering, text selection, startup, and memory. The intera
 ## Window and Theme
 
 - [ ] "Always on top" keeps the window in front, and the pin state stays in sync
-- [ ] Borderless: drag the top bar to move, drag edges to resize, double-click the top bar to maximize
+- [ ] Borderless: drag the top bar to move, drag edges to resize; double-clicking the top bar must **not** maximize (window stays as-is and remains draggable)
 - [ ] Right-click → Settings → Theme switches light/dark/follow-system immediately
+- [ ] Right-click → Settings → Language: switching Simplified/Traditional/English updates the menu, home screen, about dialog, and engine errors, and swaps the font (YaHei / JhengHei / Segoe UI)
 - [ ] "Follow system" reacts when Windows changes to dark mode
 - [ ] `F11` enters fullscreen and `Esc` leaves it; toggling fullscreen and presentation mode does not jump the size
 - [ ] After closing and reopening, always-on-top/global/theme/mode/locked-ratio settings persist
@@ -41,7 +42,6 @@ Automated tests cover rendering, text selection, startup, and memory. The intera
 
 - [ ] `Ctrl+Q` capture pasted into Paint contains only page content, with no top bar or background
 - [ ] With global `Ctrl+Q` enabled, pressing `Ctrl+Q` in a browser still captures the page
-- [ ] With global arrow keys enabled, `↑`/`↓` in another window turns pages; after minimizing, those keys behave normally again
 - [ ] Global hotkeys stop working while an elevated window is focused (expected behavior, not a defect)
 
 ## Multi-Monitor and DPI

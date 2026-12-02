@@ -4,6 +4,7 @@ using System.Drawing;
 using System.Drawing.Imaging;
 using System.Runtime.InteropServices;
 using System.Threading;
+using LiteReader.App;
 
 namespace LiteReader.Pdf
 {
@@ -173,7 +174,7 @@ namespace LiteReader.Pdf
                 _signal.Set();
                 if (!done.WaitOne(timeoutMs))
                 {
-                    throw new TimeoutException("PDF 引擎无响应");
+                    throw new TimeoutException(UiStrings.S(UiString.EngineTimeout));
                 }
             }
             if (error != null) throw error;
@@ -199,7 +200,7 @@ namespace LiteReader.Pdf
                 if (n <= 0)
                 {
                     CloseInternal();
-                    throw new PdfEngineException("文档没有页面：" + path, Pdfium.FPDF_ERR_PAGE);
+                    throw new PdfEngineException(UiStrings.F(UiString.DocNoPages, path), Pdfium.FPDF_ERR_PAGE);
                 }
                 _pageCount = n;
                 _pageSizes = new SizeF[n];
@@ -265,17 +266,17 @@ namespace LiteReader.Pdf
             switch (err)
             {
                 case Pdfium.FPDF_ERR_FILE:
-                    return "无法打开文件：" + path;
+                    return UiStrings.F(UiString.OpenFileFailed, path);
                 case Pdfium.FPDF_ERR_FORMAT:
-                    return "文件已损坏，或不是有效的 PDF：" + path;
+                    return UiStrings.F(UiString.OpenDamaged, path);
                 case Pdfium.FPDF_ERR_PASSWORD:
-                    return "PDF 已加密，需要密码";
+                    return UiStrings.S(UiString.PasswordRequired);
                 case Pdfium.FPDF_ERR_SECURITY:
-                    return "PDF 使用了不支持的加密方式";
+                    return UiStrings.S(UiString.UnsupportedSecurity);
                 case Pdfium.FPDF_ERR_PAGE:
-                    return "页面不存在";
+                    return UiStrings.S(UiString.PageNotFound);
                 default:
-                    return "打开失败（错误码 " + err + "）：" + path;
+                    return UiStrings.F(UiString.OpenCodeFailed, err, path);
             }
         }
 

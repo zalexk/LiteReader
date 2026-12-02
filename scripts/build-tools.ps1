@@ -46,6 +46,7 @@ Build-Tool -Name 'clipprobe' -Target 'exe' -Flags @("/resource:$resource,pdfium.
     -Refs $consoleRefs `
     -Sources ($pdfSources + @(
         (Join-Path $root 'src\App\ResourceDll.cs'),
+        (Join-Path $root 'src\App\UiStrings.cs'),
         (Join-Path $root 'src\App\Diag.cs'),
         (Join-Path $root 'tools\clipprobe.cs')
     ))
@@ -61,7 +62,9 @@ Build-Tool -Name 'aboutprobe' -Target 'winexe' -Flags @() -Refs $winFormsRefs `
     -Sources @(
         (Join-Path $root 'tools\aboutprobe.cs'),
         (Join-Path $root 'src\Ui\AboutDialog.cs'),
-        (Join-Path $root 'src\App\DpiUtil.cs')
+        (Join-Path $root 'src\App\DpiUtil.cs'),
+        (Join-Path $root 'src\App\UiStrings.cs'),
+        (Join-Path $root 'src\App\UiFont.cs')
     )
 
 Write-Host ''

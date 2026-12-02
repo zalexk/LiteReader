@@ -17,11 +17,13 @@ namespace LiteReader.App
         public bool TopMost;
         public bool Borderless = true;
         public string Theme = "auto";        // auto=跟随系统 light=日间 dark=暗黑
+        public string Language = "auto";     // auto=跟随系统 zh-cn=简体 zh-tw=繁体 en=英文
         public bool SinglePageMode;
         public int ZoomMode;                 // 0=适合宽度 1=适合页面 2=自定义
         public double CustomZoom = 1.0;
-        public bool GlobalArrows;
         public bool GlobalScreenshot;
+        /// <summary>选中文字后是否自动复制到剪贴板；默认关闭，只高亮选区，用户自行 Ctrl+C。</summary>
+        public bool AutoCopySelection;
         public bool FollowPageAspect = true;
         public bool LockAspect = true;
         public bool OpenLastOnStart;
@@ -101,12 +103,13 @@ namespace LiteReader.App
                 case "TopMost": TopMost = Bool(value, TopMost); break;
                 case "Borderless": Borderless = Bool(value, Borderless); break;
                 case "Theme": Theme = NormalizeTheme(value); break;
+                case "Language": Language = NormalizeLanguage(value); break;
                 case "DarkTheme": if (Theme == "auto") Theme = Bool(value, false) ? "dark" : "light"; break;
                 case "SinglePageMode": SinglePageMode = Bool(value, SinglePageMode); break;
                 case "ZoomMode": ZoomMode = Int(value, ZoomMode); break;
                 case "CustomZoom": CustomZoom = Double(value, CustomZoom); break;
-                case "GlobalArrows": GlobalArrows = Bool(value, GlobalArrows); break;
                 case "GlobalScreenshot": GlobalScreenshot = Bool(value, GlobalScreenshot); break;
+                case "AutoCopySelection": AutoCopySelection = Bool(value, AutoCopySelection); break;
                 case "FollowPageAspect": FollowPageAspect = Bool(value, FollowPageAspect); break;
                 case "LockAspect": LockAspect = Bool(value, LockAspect); break;
                 case "OpenLastOnStart": OpenLastOnStart = Bool(value, OpenLastOnStart); break;
@@ -128,6 +131,13 @@ namespace LiteReader.App
             return "auto";
         }
 
+        private static string NormalizeLanguage(string value)
+        {
+            value = (value == null ? "" : value).Trim().ToLowerInvariant();
+            if (value == "zh-cn" || value == "zh-tw" || value == "en") return value;
+            return "auto";
+        }
+
         public void Save()
         {
             try
@@ -135,7 +145,7 @@ namespace LiteReader.App
                 if (CustomZoom < 0.1) CustomZoom = 0.1;
                 if (CacheLimitMb < 32) CacheLimitMb = 32;
                 StringBuilder sb = new StringBuilder();
-                sb.AppendLine("; LiteReader 设置文件（可手动编辑，UTF-8）");
+                sb.AppendLine(UiStrings.S(UiString.SettingsHeader));
                 sb.AppendLine("[Window]");
                 sb.AppendLine("X=" + X.ToString(CultureInfo.InvariantCulture));
                 sb.AppendLine("Y=" + Y.ToString(CultureInfo.InvariantCulture));
@@ -145,15 +155,16 @@ namespace LiteReader.App
                 sb.AppendLine("TopMost=" + One(TopMost));
                 sb.AppendLine("Borderless=" + One(Borderless));
                 sb.AppendLine("Theme=" + (Theme == null ? "auto" : Theme));
+                sb.AppendLine("Language=" + (Language == null ? "auto" : Language));
                 sb.AppendLine("[View]");
                 sb.AppendLine("SinglePageMode=" + One(SinglePageMode));
                 sb.AppendLine("ZoomMode=" + ZoomMode.ToString(CultureInfo.InvariantCulture));
                 sb.AppendLine("CustomZoom=" + CustomZoom.ToString("0.####", CultureInfo.InvariantCulture));
                 sb.AppendLine("[Behavior]");
-                sb.AppendLine("GlobalArrows=" + One(GlobalArrows));
                 sb.AppendLine("GlobalScreenshot=" + One(GlobalScreenshot));
+                sb.AppendLine("AutoCopySelection=" + One(AutoCopySelection));
                 sb.AppendLine("FollowPageAspect=" + One(FollowPageAspect));
-            sb.AppendLine("LockAspect=" + One(LockAspect));
+                sb.AppendLine("LockAspect=" + One(LockAspect));
                 sb.AppendLine("OpenLastOnStart=" + One(OpenLastOnStart));
                 sb.AppendLine("CacheLimitMb=" + CacheLimitMb.ToString(CultureInfo.InvariantCulture));
                 sb.AppendLine("LastFile=" + (LastFile == null ? "" : LastFile));
