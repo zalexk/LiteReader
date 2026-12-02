@@ -147,8 +147,13 @@ namespace LiteReader
             ToolStripMenuItem window = new ToolStripMenuItem(UiStrings.S(UiString.MenuWindow));
             window.DropDownItems.Add(CheckItem(UiStrings.S(UiString.MenuAlwaysOnTop), TopMost, delegate { ToggleTopMost(); }));
             window.DropDownItems.Add(CheckItem(UiStrings.S(UiString.MenuBorderless), _settings.Borderless, delegate { ToggleBorderless(); }));
-            window.DropDownItems.Add(CheckItem(UiStrings.S(UiString.MenuFollowAspect), _settings.FollowPageAspect, delegate { ToggleFollowAspect(); }));
-            window.DropDownItems.Add(CheckItem(UiStrings.S(UiString.MenuLockAspect), _settings.LockAspect, delegate { ToggleLockAspect(); }));
+            // 两项比例设置只对单页演示生效：连续滚动下窗口自由缩放，置灰避免误以为能锁
+            ToolStripMenuItem followAspect = CheckItem(UiStrings.S(UiString.MenuFollowAspect), _settings.FollowPageAspect, delegate { ToggleFollowAspect(); });
+            followAspect.Enabled = hasDoc && _settings.SinglePageMode;
+            window.DropDownItems.Add(followAspect);
+            ToolStripMenuItem lockAspect = CheckItem(UiStrings.S(UiString.MenuLockAspect), _settings.LockAspect, delegate { ToggleLockAspect(); });
+            lockAspect.Enabled = hasDoc && _settings.SinglePageMode;
+            window.DropDownItems.Add(lockAspect);
             window.DropDownItems.Add(new ToolStripSeparator());
             window.DropDownItems.Add(CheckItem(UiStrings.S(UiString.MenuFullscreen), _fullscreen, delegate { ToggleFullscreen(); }));
             window.DropDownItems.Add(MenuItem(UiStrings.S(UiString.MenuMinimize), delegate { WindowState = FormWindowState.Minimized; }));

@@ -380,8 +380,9 @@ namespace LiteReader
         {
             _settings.LockAspect = !_settings.LockAspect;
             _settings.Save();
-            if (_settings.LockAspect)
+            if (_settings.LockAspect && _settings.SinglePageMode)
             {
+                // 连续滚动下不立即套用页面比例，开关留给单页演示使用
                 ApplyDocumentAspect();
                 Toast.ShowTip(this, UiStrings.S(UiString.AspectLocked));
             }

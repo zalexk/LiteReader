@@ -2,6 +2,7 @@ using System;
 using System.Collections;
 using System.Drawing;
 using System.Reflection;
+using System.Runtime.InteropServices;
 using System.Threading;
 using System.Windows.Forms;
 using LiteReader;
@@ -9,7 +10,7 @@ using LiteReader.App;
 
 namespace LiteReaderTests
 {
-    /// <summary>界面级自检：文字选择、复制、旋转页高亮矩形。</summary>
+    /// <summary>界面级自检：文字选择、复制、旋转页高亮矩形、窗口比例与菜单状态。</summary>
     internal static class UiSelTests
     {
         private static int _failures;
@@ -34,6 +35,7 @@ namespace LiteReaderTests
             Application.SetCompatibleTextRenderingDefault(false);
 
             TestNormal(normal);
+            TestAspectResize(normal);
             TestRotated(rotated);
 
             Console.WriteLine(_failures == 0 ? "ALL PASS" : "FAILURES=" + _failures);
@@ -158,6 +160,107 @@ namespace LiteReaderTests
                 form.Dispose();
             }
         }
+
+
+        // 连续滚动：窗口自由缩放；单页：窗口按页面比例。直接发 WM_SIZING 验证 HandleSizing，
+        // 再改 ClientSize 验证 EnforceAspectRatio 的纠正，同时检查右键菜单项的可用状态。
+        private static void TestAspectResize(string pdf)
+        {
+            MainForm form = new MainForm(pdf, null);
+            form.Show();
+            Pump(700);
+            Settings settings = (Settings)Field(form, "_settings");
+            settings.LockAspect = true;
+            if (settings.SinglePageMode)
+            {
+                Invoke(form, "ToggleMode");
+                Pump(300);
+            }
+
+            Check(!MenuItemEnabled(form, UiString.MenuLockAspect), "aspect: 连续滚动时锁定比例置灰");
+            Check(!MenuItemEnabled(form, UiString.MenuFollowAspect), "aspect: 连续滚动时比例跟随置灰");
+
+            RECTL rc = new RECTL();
+            rc.Right = 1200;
+            rc.Bottom = 800;
+            SendMessage(form.Handle, WM_SIZING, (IntPtr)2, ref rc); // WMSZ_RIGHT
+            Check(rc.Right - rc.Left == 1200 && rc.Bottom - rc.Top == 800,
+                "aspect: 连续滚动 WM_SIZING 保持 1200x800");
+
+            int frameW = form.Width - form.ClientSize.Width;
+            int frameH = form.Height - form.ClientSize.Height;
+
+            SetWindowPos(form.Handle, IntPtr.Zero, 0, 0, 1200, 800,
+                SWP_NOMOVE | SWP_NOZORDER | SWP_NOACTIVATE);
+            Pump(600);
+            Check(form.ClientSize.Width == 1200 - frameW && form.ClientSize.Height == 800 - frameH,
+                "aspect: 连续滚动改尺寸不被比例化（" + form.ClientSize.Width + "x" + form.ClientSize.Height + "）");
+
+            Invoke(form, "ToggleMode");
+            Pump(400);
+            Check(MenuItemEnabled(form, UiString.MenuLockAspect), "aspect: 单页时锁定比例可用");
+
+            RECTL rc2 = new RECTL();
+            rc2.Right = 1200;
+            rc2.Bottom = 800;
+            SendMessage(form.Handle, WM_SIZING, (IntPtr)2, ref rc2);
+            Check(rc2.Right - rc2.Left == 1200 && rc2.Bottom - rc2.Top == 900,
+                "aspect: 单页 WM_SIZING 纠成 1200x900（" + (rc2.Right - rc2.Left) + "x" + (rc2.Bottom - rc2.Top) + "）");
+
+            // 两次外部改尺寸（模拟用户拖动）：第二次的值必须和第一次不同，否则不会触发 OnResize
+            SetWindowPos(form.Handle, IntPtr.Zero, 0, 0, 1200, 801,
+                SWP_NOMOVE | SWP_NOZORDER | SWP_NOACTIVATE);
+            Pump(400);
+            SetWindowPos(form.Handle, IntPtr.Zero, 0, 0, 1200, 800,
+                SWP_NOMOVE | SWP_NOZORDER | SWP_NOACTIVATE);
+            Pump(700);
+            int cw = form.ClientSize.Width;
+            int ch = form.ClientSize.Height;
+            Check(Math.Abs(cw * 3 - ch * 4) <= 4, "aspect: 单页改尺寸被纠成页面比例（" + cw + "x" + ch + "）");
+
+            form.Dispose();
+        }
+
+        private static bool MenuItemEnabled(MainForm form, UiString id)
+        {
+            ContextMenuStrip menu = (ContextMenuStrip)Invoke(form, "BuildContextMenu");
+            if (menu == null) return false;
+            ToolStripMenuItem window = FindMenuItem(menu.Items, UiStrings.S(UiString.MenuWindow));
+            ToolStripMenuItem item = window == null ? null : FindMenuItem(window.DropDownItems, UiStrings.S(id));
+            bool enabled = item != null && item.Enabled;
+            menu.Dispose();
+            return enabled;
+        }
+
+        private static ToolStripMenuItem FindMenuItem(ToolStripItemCollection items, string text)
+        {
+            foreach (ToolStripItem item in items)
+            {
+                ToolStripMenuItem mi = item as ToolStripMenuItem;
+                if (mi != null && mi.Text != null && mi.Text.StartsWith(text)) return mi;
+            }
+            return null;
+        }
+
+        private const int WM_SIZING = 0x0214;
+        private const int SWP_NOMOVE = 0x0002;
+        private const int SWP_NOZORDER = 0x0004;
+        private const int SWP_NOACTIVATE = 0x0010;
+
+        [StructLayout(LayoutKind.Sequential)]
+        private struct RECTL
+        {
+            public int Left;
+            public int Top;
+            public int Right;
+            public int Bottom;
+        }
+
+        [DllImport("user32.dll")]
+        private static extern IntPtr SendMessage(IntPtr hWnd, int msg, IntPtr wParam, ref RECTL lParam);
+
+        [DllImport("user32.dll")]
+        private static extern bool SetWindowPos(IntPtr hWnd, IntPtr after, int x, int y, int cx, int cy, int flags);
 
         private static void Pump(int milliseconds)
         {

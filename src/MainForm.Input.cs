@@ -134,6 +134,8 @@ namespace LiteReader
         private bool HandleSizing(ref Message m)
         {
             if (!_settings.LockAspect || _fullscreen || _applyingAspect) return false;
+            // 连续滚动模式：窗口自由缩放，不按页面宽高比约束（锁定比例只服务单页演示）
+            if (!_settings.SinglePageMode) return false;
             if (WindowState != FormWindowState.Normal) return false;
             if (_engine == null || _engine.PageCount <= 0 || _aspectRatio < 0.05) return false;
 

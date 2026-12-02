@@ -360,6 +360,8 @@ namespace LiteReader
                 return;
             }
             if (_applyingAspect || _inUserSizing || !_settings.LockAspect) return;
+            // 连续滚动模式：缩放后不把窗口纠正回页面比例，保持用户拖出来的尺寸
+            if (!_settings.SinglePageMode) return;
             if (_aspectFixes > 8)
             {
                 Diag.Log("enforce suppressed after " + _aspectFixes + " fixes (avoid resize loop)");
