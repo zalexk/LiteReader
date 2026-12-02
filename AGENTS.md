@@ -145,6 +145,7 @@ dist\、build\、out\       生成物，已被 .gitignore 忽略
 
 ## 提交与 PR
 
+- **推送必须人工批准**：任何 `git push`（分支或 tag，包括会触发 Release 的版本 tag）都必须先得到用户的明确同意；可以本地 `git commit`，但不得自动推送。一次批准只对当次推送有效。
 - 主分支是 `main`。直接向 `main` 提交仅限维护者；其他改动走 PR。
 - 提交信息建议用 Conventional Commits：`fix(selection): 修正旋转页高亮偏移`、`docs: 更新构建说明`。类型：`feat` / `fix` / `docs` / `refactor` / `perf` / `test` / `build` / `ci` / `chore`。
 - PR 标题格式：`[模块] 摘要`，例如 `[渲染] 修复高 DPI 下瓦片缝隙`。
