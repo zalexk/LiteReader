@@ -20,6 +20,9 @@ namespace LiteReaderTests
             string normal = args.Length > 0 ? args[0] : @"samples\4x3-text.pdf";
             string rotated = args.Length > 1 ? args[1] : @"samples\rotated.pdf";
 
+            // 自检不访问网络，也不希望窗口被更新提示框挡住。
+            Environment.SetEnvironmentVariable("LITEREADER_NO_UPDATE", "1");
+
             string error;
             if (!ResourceDll.EnsureLoaded(out error))
             {

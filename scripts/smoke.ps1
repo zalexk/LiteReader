@@ -56,7 +56,9 @@ if (-not (Test-Path $probe)) {
     $smokeExe = Join-Path $smokeDir 'LiteReader.exe'
     Copy-Item -Force $exe $smokeExe
     $prevInstance = $env:LITEREADER_INSTANCE
+    $prevNoUpdate = $env:LITEREADER_NO_UPDATE
     $env:LITEREADER_INSTANCE = 'LiteReader.Smoke.' + $PID
+    $env:LITEREADER_NO_UPDATE = '1'
     Write-Host '== ui probe (launch / screenshot / memory)'
     $probeOut = @()
     try {
@@ -66,6 +68,11 @@ if (-not (Test-Path $probe)) {
             Remove-Item Env:\LITEREADER_INSTANCE -ErrorAction SilentlyContinue
         } else {
             $env:LITEREADER_INSTANCE = $prevInstance
+        }
+        if ($null -eq $prevNoUpdate) {
+            Remove-Item Env:\LITEREADER_NO_UPDATE -ErrorAction SilentlyContinue
+        } else {
+            $env:LITEREADER_NO_UPDATE = $prevNoUpdate
         }
     }
     $probeOut | ForEach-Object { Write-Host ('   ' + $_) }

@@ -183,6 +183,9 @@ namespace LiteReader
                 delegate { ToggleOpenLastOnStart(); }));
             settings.DropDownItems.Add(CheckItem(UiStrings.S(UiString.MenuAutoCopy), _settings.AutoCopySelection,
                 delegate { ToggleAutoCopySelection(); }));
+            settings.DropDownItems.Add(new ToolStripSeparator());
+            settings.DropDownItems.Add(CheckItem(UiStrings.S(UiString.MenuAutoCheckUpdate), _settings.AutoCheckUpdate,
+                delegate { ToggleAutoCheckUpdate(); }));
             menu.Items.Add(settings);
 
             menu.Items.Add(new ToolStripSeparator());
@@ -196,6 +199,7 @@ namespace LiteReader
             menu.Items.Add(screenshot);
 
             menu.Items.Add(new ToolStripSeparator());
+            menu.Items.Add(MenuItem(UiStrings.S(UiString.MenuCheckUpdate), delegate { CheckForUpdates(); }));
             menu.Items.Add(MenuItem(UiStrings.S(UiString.MenuAbout), delegate { ShowAbout(); }));
             menu.Items.Add(MenuItem(UiStrings.S(UiString.MenuExit), delegate { Close(); }));
             return menu;

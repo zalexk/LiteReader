@@ -3,6 +3,8 @@ using System.Collections.Generic;
 using System.Drawing;
 using System.Drawing.Imaging;
 using System.IO;
+using System.Net;
+using System.Net.Sockets;
 using System.Text;
 using System.Threading;
 using LiteReader.App;
@@ -27,6 +29,91 @@ internal static class EngineTests
             _failures++;
             Console.WriteLine("  FAIL " + name + (detail == null ? "" : "  (" + detail + ")"));
         }
+    }
+
+    /// <summary>更新检查的版本解析：只验证纯逻辑，不访问网络。</summary>
+    private static void TestUpdateChecker()
+    {
+        Console.WriteLine("update checker");
+        Version v;
+        Check(UpdateChecker.TryParseTag("v1.2.3", out v) && v.Equals(new Version(1, 2, 3, 0)),
+            "parse v1.2.3", v == null ? "null" : v.ToString());
+        Check(UpdateChecker.TryParseTag("1.2", out v) && v.Equals(new Version(1, 2, 0, 0)),
+            "parse 1.2", v == null ? "null" : v.ToString());
+        Check(UpdateChecker.TryParseTag("V1.2.3.4", out v) && v.Equals(new Version(1, 2, 3, 4)),
+            "parse V1.2.3.4", v == null ? "null" : v.ToString());
+        Check(UpdateChecker.TryParseTag("v1.2.3-beta.2", out v) && v.Equals(new Version(1, 2, 3, 0)),
+            "parse prerelease suffix", v == null ? "null" : v.ToString());
+        Check(!UpdateChecker.TryParseTag("release-1.2.3", out v), "reject non-version tag", null);
+        Check(!UpdateChecker.TryParseTag("v", out v), "reject bare v", null);
+        Check(UpdateChecker.Compare(new Version(1, 0, 0), new Version(1, 0, 1)) < 0,
+            "compare older < newer", null);
+        Check(UpdateChecker.Compare(new Version(1, 0, 0, 0), new Version(1, 0)) == 0,
+            "compare pads missing parts", null);
+        Check(UpdateChecker.FormatVersion(new Version(1, 0, 0, 0)) == "v1.0.0",
+            "format version", UpdateChecker.FormatVersion(new Version(1, 0, 0, 0)));
+        Check(UpdateChecker.ExtractTag(new Uri("https://github.com/zalexk/LiteReader/releases/tag/v1.2.3")) == "v1.2.3",
+            "extract tag from url", null);
+    }
+
+    /// <summary>用本地 HTTP 服务模拟 GitHub 的 302，验证跳转解析不依赖外网。</summary>
+    private static void TestUpdateHttp()
+    {
+        TcpListener listener = new TcpListener(IPAddress.Loopback, 0);
+        string failure = null;
+        try
+        {
+            listener.Start();
+        }
+        catch (Exception ex)
+        {
+            failure = ex.Message;
+        }
+        Check(failure == null, "update test server starts", failure);
+        if (failure != null) return;
+
+        int port = ((IPEndPoint)listener.LocalEndpoint).Port;
+        Thread server = new Thread(delegate()
+        {
+            try
+            {
+                using (TcpClient client = listener.AcceptTcpClient())
+                {
+                    client.ReceiveTimeout = 5000;
+                    using (NetworkStream stream = client.GetStream())
+                    {
+                        byte[] request = new byte[1024];
+                        stream.Read(request, 0, request.Length);
+                        string response = "HTTP/1.1 302 Found\r\n" +
+                            "Location: /releases/tag/v9.9.9\r\n" +
+                            "Content-Length: 0\r\n" +
+                            "Connection: close\r\n\r\n";
+                        byte[] bytes = Encoding.ASCII.GetBytes(response);
+                        stream.Write(bytes, 0, bytes.Length);
+                    }
+                }
+            }
+            catch (Exception)
+            {
+            }
+            finally
+            {
+                listener.Stop();
+            }
+        });
+        server.IsBackground = true;
+        server.Start();
+
+        UpdateCheckResult result = UpdateChecker.Check(new Version(1, 0, 0),
+            "http://127.0.0.1:" + port + "/latest");
+        listener.Stop();
+        server.Join(10000);
+
+        Check(result.Success, "redirect check succeeds", result.Error);
+        Check(result.UpdateAvailable, "redirect finds newer version", result.LatestTag);
+        Check(result.LatestTag == "v9.9.9", "redirect tag parsed", result.LatestTag);
+        Check(result.ReleaseUrl == "https://github.com/zalexk/LiteReader/releases/tag/v9.9.9",
+            "redirect url rebuilt from tag", result.ReleaseUrl);
     }
 
     private static List<TileRequest> BuildTiles(int page, double zoom, int viewportWidth, int viewportHeight)
@@ -75,6 +162,9 @@ internal static class EngineTests
         }
         string pdf = Path.GetFullPath(args[0]);
         string mode = args.Length > 1 ? args[1] : "both";
+
+        TestUpdateChecker();
+        TestUpdateHttp();
 
         if (mode == "compose")
         {

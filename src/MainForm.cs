@@ -452,6 +452,8 @@ namespace LiteReader
             Invalidate();
             if (ChromeAutoHide) _chromeTimer.Start();   // 启动后 2.4s 收起顶部条
             LogWindowState();
+            StartUpdateCheckTimer();
+            MaybeAutoCheckUpdate();
         }
 
         protected override void OnVisibleChanged(EventArgs e)
@@ -471,6 +473,14 @@ namespace LiteReader
 
         protected override void OnFormClosing(FormClosingEventArgs e)
         {
+            if (ShouldPromptUpdateOnClose(e))
+            {
+                e.Cancel = true;
+                _closeConfirmed = true;
+                PromptUpdateOnClose();
+                return;
+            }
+            _closing = true;
             if (_themeBeforeOverride != null) _settings.Theme = _themeBeforeOverride;
             SaveWindowState();
             _settings.Save();
@@ -486,6 +496,7 @@ namespace LiteReader
                 if (_globalKeys != null) _globalKeys.Dispose();
                 if (_chromeTimer != null) _chromeTimer.Dispose();
                 if (_resizeTimer != null) _resizeTimer.Dispose();
+                StopUpdateCheckTimer();
                 DisposeContextMenu();
                 DisposeHomeFonts();
                 DisposeRetiredFonts();

@@ -13,6 +13,7 @@
 - **輕量**：開啟一般文件常駐記憶體約 60–85 MB，首次顯示約 0.3–0.5 秒（175% DPI / 2560×1600 環境實測）。
 - **連續 + 簡報兩種模式**：連續捲動閱讀，或像 PPT 一樣一次一頁、視窗自動貼合頁面比例。
 - **全域截圖提問**：開啟全域快速鍵後，任何程式在前景按 `Ctrl+Q`，把目前頁面區域複製到剪貼簿，直接貼到 AI 對話或筆記裡提問。
+- **檢查更新**：啟動時與執行期間自動檢查 GitHub Release（可在右鍵選單關閉），關閉視窗時若發現新版本會提示下載；也可手動執行「檢查更新…」。
 
 技術架構：C# 5（.NET Framework 4.8，Windows 內建，無需安裝執行階段）+ WinForms + GDI+ + PDFium（P/Invoke）。PDFium 以 deflate 資源內嵌在 exe 中，執行時釋放到快取目錄。
 
@@ -28,7 +29,7 @@
 Get-FileHash .\LiteReader.exe -Algorithm SHA256
 ```
 
-> exe 未做程式碼簽章，首次執行可能出現 SmartScreen「Windows 已保護你的電腦」提示。可選擇「更多資訊 → 仍要執行」，或自行從原始碼建置。程式不收集資料、不寫入登錄檔；如果安全軟體誤報，請到 [Issues](https://github.com/zalexk/LiteReader/issues) 附上軟體名稱、版本與提示截圖。
+> exe 未做程式碼簽章，首次執行可能出現 SmartScreen「Windows 已保護你的電腦」提示。可選擇「更多資訊 → 仍要執行」，或自行從原始碼建置。程式不收集資料、不寫入登錄檔；檢查更新只會存取 GitHub Releases 頁面。如果安全軟體誤報，請到 [Issues](https://github.com/zalexk/LiteReader/issues) 附上軟體名稱、版本與提示截圖。
 
 ## 截圖
 

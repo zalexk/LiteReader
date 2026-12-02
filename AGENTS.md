@@ -44,7 +44,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File scripts\build-tests.ps1
 # 引擎：页面尺寸 / 文字 / 坐标 / 瓦片渲染（无需交互桌面）
 out\tests\EngineTests.exe samples\4x3-text.pdf
 
-# 选区：命中测试 / 高亮 / 剪贴板 / 4 种旋转（需要交互桌面，会弹出窗口）
+# 选区 + 窗口：命中测试 / 高亮 / 剪贴板 / 4 种旋转 / 比例菜单与缩放（需要交互桌面，会弹出窗口）
 out\tests\UiSelTests.exe samples\4x3-text.pdf samples\rotated.pdf
 ```
 
@@ -113,6 +113,7 @@ src\                      应用源码（C# 5，全部由通配符编译）
   MainForm.Input.cs       命中测试、拖拽缩放、键鼠、选区、全局按键状态
   MainForm.Actions.cs     打开/缩放/模式/全屏/置顶/截图
   MainForm.Menu.cs        右键菜单
+  MainForm.Update.cs      检查 GitHub Release、运行期定时检查、关闭时提示更新
   MainForm.Home.cs        首页：打开入口 / 最近打开 / 缩略图 / 拖放提示
   MainForm.Theme.cs       主题应用与切换
   MainForm.Language.cs    界面语言切换（简 / 繁 / 英）
@@ -127,11 +128,12 @@ src\                      应用源码（C# 5，全部由通配符编译）
   App\ResourceDll.cs      内置 PDFium 释放与加载
   App\SingleInstance.cs   单实例 + WM_COPYDATA 传文件
   App\ThumbnailLoader.cs  首页缩略图异步渲染
+  App\UpdateChecker.cs    GitHub Release 检查（跳转解析，不依赖 API）
   App\WindowFx.cs         Win11 圆角 + 深色标题栏
   App\SystemTheme.cs      读取系统深浅色设置
   App\DpiUtil.cs          DPI 缩放
   Input\GlobalKeys.cs     低级键盘钩子 + RegisterHotKey
-  Ui\                    Toast / 密码框 / 关于对话框 / 菜单主题渲染器
+  Ui\                    Toast / 密码框 / 关于对话框 / 更新提示框 / 菜单主题渲染器
 assets\                   应用清单与图标
 docs\                     使用说明、截图与人工验收清单
 samples\                  测试用 PDF（由 tools\make_samples.py 生成）

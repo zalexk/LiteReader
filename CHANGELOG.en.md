@@ -8,6 +8,7 @@ This project follows [Semantic Versioning](https://semver.org/). The format is b
 
 ### Added
 
+- GitHub release update check: checks at startup and periodically while running (on by default; can be disabled in Settings). A new release does not interrupt reading; closing the window asks whether to open the download page. "Check for updates…" runs a check on demand.
 - UI language switching between Simplified Chinese, Traditional Chinese, and English: Settings ▸ Language offers Follow system / 简体中文 / 繁體中文 / English, and the menu, home screen, about, password dialog, and engine errors switch immediately. Each language uses the matching system font (YaHei, JhengHei, Segoe UI) with automatic fallback.
 - Documentation is now available in Simplified Chinese, Traditional Chinese, and English: README, contribution guide, security policy, changelog, manual acceptance checklist, and GitHub issue/PR templates.
 - README now explains security-software false positives and points to the issue tracker for reports.

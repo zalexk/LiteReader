@@ -39,6 +39,7 @@ function Get-SourceList([string]$folder) {
 # ---- EngineTests: PdfEngine / Pdfium / layout, no WinForms UI -----------------
 $engineSources = (Get-SourceList 'src\Pdf') + @(Join-Path $root 'src\App\ResourceDll.cs') +
                  @(Join-Path $root 'src\App\UiStrings.cs') +
+                 @(Join-Path $root 'src\App\UpdateChecker.cs') +
                  @(Join-Path $root 'tests\EngineTests.cs')
 $engineExe = Join-Path $outDir 'EngineTests.exe'
 Invoke-Csc -Csc $csc -Label 'EngineTests.exe' -Arguments ($commonFlags + @(

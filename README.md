@@ -15,6 +15,7 @@ A lightweight, portable, borderless, always-on-top PDF reader for Windows 10/11 
 - **轻量**：打开普通文档常驻内存约 60–85 MB，首屏约 0.3–0.5 秒（175% DPI / 2560×1600 环境实测）。
 - **连续 + 演示两种模式**：连续滚动阅读，或像 PPT 一样一次一页、窗口自动贴合页面比例。
 - **全局截图提问**：开启全局快捷键后，任意程序在前台按 `Ctrl+Q`，把当前页面区域复制到剪贴板，直接粘贴到 AI 对话或笔记里提问。
+- **检查更新**：启动时和运行期间自动检查 GitHub Release（可在右键菜单关闭），关闭窗口时若发现新版本会提示下载；也可手动执行「检查更新…」。
 
 技术栈：C# 5（.NET Framework 4.8，Windows 自带，无需安装运行库）+ WinForms + GDI+ + PDFium（P/Invoke）。PDFium 以 deflate 资源内嵌在 exe 中，运行时释放到缓存目录。
 
@@ -30,7 +31,7 @@ A lightweight, portable, borderless, always-on-top PDF reader for Windows 10/11 
 Get-FileHash .\LiteReader.exe -Algorithm SHA256
 ```
 
-> exe 未做代码签名，首次运行可能出现 SmartScreen「Windows 已保护你的电脑」提示。可选择「更多信息 → 仍要运行」，或自行从源码构建。程序不收集数据、不写注册表；如果安全软件误报，请到 [Issues](https://github.com/zalexk/LiteReader/issues) 附上软件名称、版本与提示截图。
+> exe 未做代码签名，首次运行可能出现 SmartScreen「Windows 已保护你的电脑」提示。可选择「更多信息 → 仍要运行」，或自行从源码构建。程序不收集数据、不写注册表；检查更新只会访问 GitHub Releases 页面。如果安全软件误报，请到 [Issues](https://github.com/zalexk/LiteReader/issues) 附上软件名称、版本与提示截图。
 
 ## 截图
 

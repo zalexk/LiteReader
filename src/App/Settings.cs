@@ -27,6 +27,10 @@ namespace LiteReader.App
         public bool FollowPageAspect = true;
         public bool LockAspect = true;
         public bool OpenLastOnStart;
+        /// <summary>启动时检查 GitHub Release；默认开启，可在右键菜单关闭。</summary>
+        public bool AutoCheckUpdate = true;
+        /// <summary>上次检查更新时间（Unix 秒）；用于把自动检查限制为每天最多一次。</summary>
+        public long LastUpdateCheckUtc;
         public int CacheLimitMb = 192;
         public string LastFile = "";
         public bool FirstRun;
@@ -113,6 +117,8 @@ namespace LiteReader.App
                 case "FollowPageAspect": FollowPageAspect = Bool(value, FollowPageAspect); break;
                 case "LockAspect": LockAspect = Bool(value, LockAspect); break;
                 case "OpenLastOnStart": OpenLastOnStart = Bool(value, OpenLastOnStart); break;
+                case "AutoCheckUpdate": AutoCheckUpdate = Bool(value, AutoCheckUpdate); break;
+                case "LastUpdateCheck": LastUpdateCheckUtc = Long(value, LastUpdateCheckUtc); break;
                 case "CacheLimitMb": CacheLimitMb = Math.Max(32, Math.Min(2048, Int(value, CacheLimitMb))); break;
                 case "LastFile": LastFile = value; break;
                 default:
@@ -166,6 +172,8 @@ namespace LiteReader.App
                 sb.AppendLine("FollowPageAspect=" + One(FollowPageAspect));
                 sb.AppendLine("LockAspect=" + One(LockAspect));
                 sb.AppendLine("OpenLastOnStart=" + One(OpenLastOnStart));
+                sb.AppendLine("AutoCheckUpdate=" + One(AutoCheckUpdate));
+                sb.AppendLine("LastUpdateCheck=" + LastUpdateCheckUtc.ToString(CultureInfo.InvariantCulture));
                 sb.AppendLine("CacheLimitMb=" + CacheLimitMb.ToString(CultureInfo.InvariantCulture));
                 sb.AppendLine("LastFile=" + (LastFile == null ? "" : LastFile));
                 for (int i = 0; i < Recent.Count && i < 8; i++)
@@ -218,6 +226,13 @@ namespace LiteReader.App
         {
             double v;
             if (double.TryParse(s, NumberStyles.Float, CultureInfo.InvariantCulture, out v)) return v;
+            return fallback;
+        }
+
+        private static long Long(string s, long fallback)
+        {
+            long v;
+            if (long.TryParse(s, NumberStyles.Integer, CultureInfo.InvariantCulture, out v)) return v;
             return fallback;
         }
 

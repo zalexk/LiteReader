@@ -92,13 +92,18 @@ Single page / Presentation (checked; click the active item to switch to continuo
 Zoom ▸  Fit width / Fit page / Actual size / Zoom in / Zoom out
 Window ▸ Always on top / Borderless / Follow page ratio / Lock window aspect ratio / Fullscreen / Minimize / Close window
 Global hotkeys ▸ Ctrl+Q capture
-Settings ▸ Language (Follow system / 简体中文 / 繁體中文 / English) / Theme (Light / Dark / Follow system) / Open last file on startup
+Settings ▸ Language (Follow system / 简体中文 / 繁體中文 / English) / Theme (Light / Dark / Follow system) / Open last file on startup / Check for updates automatically
 ────────────────────
 Copy selection         Ctrl+C
 Capture (page area)    Ctrl+Q
 ────────────────────
+Check for updates…
 About / Quit
 ```
+
+Automatic update checks are on by default: one check at startup, then every 6 hours while LiteReader stays open. A new version does not interrupt reading; when you close the window, LiteReader asks whether to open the GitHub download page. Turn off "Settings → Check for updates automatically" to keep only the manual "Check for updates…" command. Update checks only access the GitHub Releases page and upload nothing.
+
+![Update prompt when closing](screenshots/update-dialog-dark.png)
 
 ![Context menu](screenshots/context-menu.png)
 
@@ -121,6 +126,8 @@ Portable mode: settings live in `settings.ini` **next to the exe**; if that dire
 | GlobalScreenshot | 0 | Global Ctrl+Q capture |
 | AutoCopySelection | 0 | Auto-copy after selecting text; 0 = highlight only, press Ctrl+C to copy |
 | OpenLastOnStart | 0 | Reopen the last file on launch (0 = home screen) |
+| AutoCheckUpdate | 1 | Check GitHub Releases at startup and while running (0 = manual checks only) |
+| LastUpdateCheck | — | Last check time (Unix seconds), used to throttle automatic checks |
 | CacheLimitMb | 192 | Render cache limit (MB), which affects memory use |
 | LastFile | — | Last opened file |
 | Recent0 … Recent7 | — | Recent files list |

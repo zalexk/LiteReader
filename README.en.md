@@ -13,6 +13,7 @@ A lightweight, portable, borderless, always-on-top PDF reader for Windows 10/11 
 - **Lightweight**: about 60–85 MB resident memory for a typical document, with first paint in about 0.3–0.5 s (measured at 175% DPI on a 2560×1600 display).
 - **Two modes**: continuous scrolling, or presentation mode that shows one page at a time while the window matches the page aspect ratio.
 - **Global capture for AI**: with the global shortcut enabled, press `Ctrl+Q` while any app is in front to copy the current page area, then paste it into an AI chat or notes.
+- **Update checks**: checks GitHub Releases on startup and while running (can be turned off from the context menu). If a new version is found, closing the window offers to download it. A manual "Check for updates…" is also available.
 
 Stack: C# 5 (.NET Framework 4.8, included with Windows—no runtime to install) + WinForms + GDI+ + PDFium (P/Invoke). PDFium is embedded in the exe as a deflate resource and extracted to a cache directory at runtime.
 
@@ -28,7 +29,7 @@ Download the latest `LiteReader.exe` from [Releases](https://github.com/zalexk/L
 Get-FileHash .\LiteReader.exe -Algorithm SHA256
 ```
 
-> The exe is not code-signed, so SmartScreen may show "Windows protected your PC" on first launch. Choose "More info → Run anyway", or build from source. LiteReader does not collect data or write to the registry; if a security product flags it, open an [issue](https://github.com/zalexk/LiteReader/issues) with the product name, version, and a screenshot of the warning.
+> The exe is not code-signed, so SmartScreen may show "Windows protected your PC" on first launch. Choose "More info → Run anyway", or build from source. LiteReader does not collect data or write to the registry; update checks only access the GitHub Releases page. If a security product flags it, open an [issue](https://github.com/zalexk/LiteReader/issues) with the product name, version, and a screenshot of the warning.
 
 ## Screenshots
 

@@ -124,6 +124,31 @@ namespace LiteReader.App
         AboutDescPaging,
         AboutDescScreenshot,
 
+        // ---- 检查更新 ----
+        MenuCheckUpdate,
+        MenuAutoCheckUpdate,
+        AutoCheckUpdateOn,
+        AutoCheckUpdateOff,
+        CheckingUpdate,
+        UpdateUpToDate,
+        UpdateFailed,
+        UpdateOpenFailed,
+        UpdateAvailableTitle,
+        UpdateAvailableVersion,
+        UpdateAvailableBody,
+        UpdateOpenPage,
+        UpdateLater,
+        UpdateFoundPending,
+        UpdateExitBody,
+        UpdateExitOpen,
+        UpdateExitSkip,
+        UpdateErrorTimeout,
+        UpdateErrorConnect,
+        UpdateErrorHttp,
+        UpdateErrorResponse,
+        UpdateErrorNoRelease,
+        UpdateErrorVersion,
+
         // ---- 密码框 ----
         PasswordTitle,
         PasswordPrompt,
@@ -288,6 +313,49 @@ namespace LiteReader.App
             Add(UiString.AboutDescPaging, "翻页或滚动", "翻頁或捲動", "Page or scroll");
             Add(UiString.AboutDescScreenshot, "截图当前页面区域到剪贴板",
                 "截圖目前頁面區域到剪貼簿", "Copy the current page area to the clipboard");
+
+            // ---------------- 检查更新 ----------------
+            Add(UiString.MenuCheckUpdate, "检查更新…", "檢查更新…", "Check for updates…");
+            Add(UiString.MenuAutoCheckUpdate, "自动检查更新", "自動檢查更新",
+                "Check for updates automatically");
+            Add(UiString.AutoCheckUpdateOn, "自动检查更新：开", "自動檢查更新：開",
+                "Check for updates automatically: on");
+            Add(UiString.AutoCheckUpdateOff, "自动检查更新：关", "自動檢查更新：關",
+                "Check for updates automatically: off");
+            Add(UiString.CheckingUpdate, "正在检查更新…", "正在檢查更新…", "Checking for updates…");
+            Add(UiString.UpdateUpToDate, "已是最新版本（{0}）", "已是最新版本（{0}）",
+                "You're up to date ({0})");
+            Add(UiString.UpdateFailed, "检查更新失败：{0}", "檢查更新失敗：{0}",
+                "Update check failed: {0}");
+            Add(UiString.UpdateOpenFailed, "无法打开下载页面：{0}", "無法開啟下載頁面：{0}",
+                "Cannot open the download page: {0}");
+            Add(UiString.UpdateAvailableTitle, "发现新版本", "發現新版本", "Update available");
+            Add(UiString.UpdateAvailableVersion, "{0}（当前 {1}）", "{0}（目前 {1}）",
+                "{0} (current {1})");
+            Add(UiString.UpdateAvailableBody,
+                "下载新的 LiteReader.exe 替换当前文件即可完成更新，\n设置与最近打开记录会保留。",
+                "下載新的 LiteReader.exe 取代目前檔案即可完成更新，\n設定與最近開啟記錄會保留。",
+                "Download the new LiteReader.exe and replace the current file.\nSettings and recent files are kept.");
+            Add(UiString.UpdateOpenPage, "打开下载页面", "開啟下載頁面", "Open download page");
+            Add(UiString.UpdateLater, "稍后", "稍後", "Later");
+            Add(UiString.UpdateFoundPending, "发现新版本 {0}，关闭窗口时可更新", "發現新版本 {0}，關閉視窗時可更新",
+                "Version {0} is available. You'll be offered an update when you close the window.");
+            Add(UiString.UpdateExitBody,
+                "关闭 LiteReader 后可以下载新版本并替换当前文件，\n设置与最近打开记录会保留。是否打开下载页面？",
+                "關閉 LiteReader 後可以下載新版本並取代目前檔案，\n設定與最近開啟記錄會保留。是否開啟下載頁面？",
+                "Download the new version after closing LiteReader and replace the current file.\nSettings and recent files are kept. Open the download page?");
+            Add(UiString.UpdateExitOpen, "打开下载页面并退出", "開啟下載頁面並結束", "Open page and exit");
+            Add(UiString.UpdateExitSkip, "直接退出", "直接結束", "Exit without updating");
+            Add(UiString.UpdateErrorTimeout, "请求超时", "請求逾時", "The request timed out");
+            Add(UiString.UpdateErrorConnect, "无法连接 GitHub", "無法連線至 GitHub", "Cannot reach GitHub");
+            Add(UiString.UpdateErrorHttp, "GitHub 返回错误（HTTP {0}）", "GitHub 傳回錯誤（HTTP {0}）",
+                "GitHub returned an error (HTTP {0})");
+            Add(UiString.UpdateErrorResponse, "GitHub 返回了意外的响应", "GitHub 傳回了意外的回應",
+                "GitHub returned an unexpected response");
+            Add(UiString.UpdateErrorNoRelease, "GitHub 上还没有发布版本", "GitHub 上還沒有發布版本",
+                "No releases have been published on GitHub yet");
+            Add(UiString.UpdateErrorVersion, "最新版本的标签无法识别", "最新版本的標籤無法辨識",
+                "The latest release tag is not a version");
 
             // ---------------- 密码框 ----------------
             Add(UiString.PasswordTitle, "需要密码", "需要密碼", "Password required");
