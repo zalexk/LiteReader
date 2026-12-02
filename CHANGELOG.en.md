@@ -4,7 +4,7 @@
 
 This project follows [Semantic Versioning](https://semver.org/). The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
-## [Unreleased]
+## [1.1.0] - 2026-12-03
 
 ### Added
 
@@ -51,5 +51,6 @@ The first open-source release.
 - Global hotkeys are limited by Windows UIPI while an elevated window is focused.
 - Large documents with thousands of pages need a page-size pre-scan on first open, which may take 1–3 seconds.
 
-[Unreleased]: https://github.com/zalexk/LiteReader/compare/v1.0.0...HEAD
+[Unreleased]: https://github.com/zalexk/LiteReader/compare/v1.1.0...HEAD
+[1.1.0]: https://github.com/zalexk/LiteReader/releases/tag/v1.1.0
 [1.0.0]: https://github.com/zalexk/LiteReader/releases/tag/v1.0.0

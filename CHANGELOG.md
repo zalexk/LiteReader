@@ -4,7 +4,7 @@
 
 本项目的版本号遵循 [Semantic Versioning](https://semver.org/lang/zh-CN/)，格式参考 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)。
 
-## [Unreleased]
+## [1.1.0] - 2026-12-03
 
 ### 新增
 
@@ -62,5 +62,6 @@
 - 全局快捷键在提权窗口前台时受 Windows UIPI 限制。
 - 数千页的大文档首次打开需要预扫描页面尺寸，可能耗时 1–3 秒。
 
-[Unreleased]: https://github.com/zalexk/LiteReader/compare/v1.0.0...HEAD
+[Unreleased]: https://github.com/zalexk/LiteReader/compare/v1.1.0...HEAD
+[1.1.0]: https://github.com/zalexk/LiteReader/releases/tag/v1.1.0
 [1.0.0]: https://github.com/zalexk/LiteReader/releases/tag/v1.0.0
