@@ -18,6 +18,9 @@ settings.ini
 *.userosscache
 *.sln.docstates
 
+# Internal maintainer notes (not for publication) ---------------------------
+/docs/internal/
+
 # Logs and temp files --------------------------------------------------------
 *.log
 *.tmp
