@@ -39,6 +39,7 @@ namespace LiteReader
 
             string password = null;
             bool opened = false;
+            bool cancelled = false;
             for (int attempt = 0; attempt < 4 && !opened; attempt++)
             {
                 try
@@ -48,12 +49,16 @@ namespace LiteReader
                 }
                 catch (PdfEngineException ex)
                 {
-                    if (ex.LastError == 4)   // FPDF_ERR_PASSWORD
+                    if (ex.LastError == Pdfium.FPDF_ERR_PASSWORD)
                     {
                         using (PasswordDialog dialog = new PasswordDialog(Path.GetFileName(path)))
                         {
                             DialogResult result = dialog.ShowDialog(this);
-                            if (result != DialogResult.OK) return;
+                            if (result != DialogResult.OK)
+                            {
+                                cancelled = true;
+                                break;
+                            }
                             password = dialog.Password;
                         }
                         continue;
@@ -67,7 +72,15 @@ namespace LiteReader
                     return;
                 }
             }
-            if (!opened) return;
+            if (!opened)
+            {
+                if (!cancelled)
+                {
+                    MessageBox.Show(this, UiStrings.S(UiString.PasswordTooMany), "LiteReader",
+                        MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                }
+                return;
+            }
             if (_engine.PageCount <= 0)
             {
                 _engine.CloseDocument();
@@ -103,6 +116,8 @@ namespace LiteReader
             if (_engine.PageCount <= 0) return;
             _engine.CloseDocument();
             _docPath = "";
+            _settings.LastFile = "";   // 用户主动关闭后，下次启动不再自动打开
+            _settings.Save();
             _layout.PageCount = 0;
             _layout.PageSizes = new SizeF[0];
             _cache.Clear();
@@ -409,6 +424,7 @@ namespace LiteReader
         {
             _settings.TopMost = !TopMost;
             TopMost = _settings.TopMost;
+            _settings.Save();
             Invalidate(new Rectangle(0, 0, ClientSize.Width, Math.Max(StripHeight, 1)));
             Toast.ShowTip(this, UiStrings.S(TopMost ? UiString.WindowPinned : UiString.WindowUnpinned));
         }
@@ -417,6 +433,7 @@ namespace LiteReader
         {
             _settings.Borderless = !_settings.Borderless;
             FormBorderStyle = _settings.Borderless ? FormBorderStyle.None : FormBorderStyle.Sizable;
+            _settings.Save();
             _chromeVisible = true;
             UpdateLayout();
             Invalidate();
@@ -426,6 +443,7 @@ namespace LiteReader
         private void ToggleFollowAspect()
         {
             _settings.FollowPageAspect = !_settings.FollowPageAspect;
+            _settings.Save();
             if (_settings.FollowPageAspect && _layout.SinglePage) ApplyPageAspect();
             Toast.ShowTip(this, UiStrings.S(_settings.FollowPageAspect ? UiString.FollowAspectOn : UiString.FollowAspectOff));
         }
@@ -434,6 +452,7 @@ namespace LiteReader
         {
             _settings.GlobalScreenshot = !_settings.GlobalScreenshot;
             ApplyScreenshotHotkey(_settings.GlobalScreenshot, true);
+            _settings.Save();
             Toast.ShowTip(this, UiStrings.S(_settings.GlobalScreenshot ? UiString.GlobalScreenshotOn : UiString.GlobalScreenshotOff));
             Invalidate(new Rectangle(0, 0, ClientSize.Width, Math.Max(StripHeight, 1)));
         }

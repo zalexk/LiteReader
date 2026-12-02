@@ -10,6 +10,9 @@ namespace LiteReader.App
     internal static class ResourceDll
     {
         private const string ResourceName = "pdfium.dll.deflate";
+        private const long PdfiumSize = 7260672;
+        private const string PdfiumSha256 =
+            "FB898A1F5ACE57805834F390407500BDB6EF93EFF326A252AD334A8AAE809D8E";
         private static string _loadedPath = "";
 
         [System.Runtime.InteropServices.DllImport("kernel32.dll", CharSet = System.Runtime.InteropServices.CharSet.Unicode, SetLastError = true)]
@@ -43,7 +46,7 @@ namespace LiteReader.App
                     {
                         Directory.CreateDirectory(candidateDir);
                         string candidate = Path.Combine(candidateDir, "pdfium.dll");
-                        if (!File.Exists(candidate) || new FileInfo(candidate).Length == 0)
+                        if (!IsValidPdfium(candidate))
                         {
                             if (raw == null)
                             {
@@ -122,6 +125,22 @@ namespace LiteReader.App
                 list.Add(Path.Combine(Path.Combine(local, "LiteReader"), "pdfium-" + hash));
             }
             return list.ToArray();
+        }
+
+        /// <summary>缓存文件可能是上次崩溃/磁盘错误留下的半截文件，不能只看“存在且非空”。</summary>
+        private static bool IsValidPdfium(string path)
+        {
+            try
+            {
+                FileInfo info = new FileInfo(path);
+                if (!info.Exists || info.Length != PdfiumSize) return false;
+                string hash = Sha256(File.ReadAllBytes(path));
+                return string.Equals(hash, PdfiumSha256, StringComparison.OrdinalIgnoreCase);
+            }
+            catch (Exception)
+            {
+                return false;
+            }
         }
 
         private static byte[] ReadResource(string name)

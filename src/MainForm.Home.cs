@@ -651,6 +651,14 @@ namespace LiteReader
                 }
             }
             _homeWordFont = null;
+            _homeTagFont = null;
+            _homeLabelFont = null;
+            _homeNameFont = null;
+            _homePathFont = null;
+            _homeBtnFont = null;
+            _homeEmptyFont = null;
+            _homeIconSmall = null;
+            _homeIconRow = null;
             if (_thumbs != null)
             {
                 _thumbs.Dispose();

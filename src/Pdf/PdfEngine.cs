@@ -150,33 +150,34 @@ namespace LiteReader.Pdf
             if (_stopped) throw new ObjectDisposedException("PdfEngine");
             T result = default(T);
             Exception error = null;
-            using (ManualResetEvent done = new ManualResetEvent(false))
+            // 超时后后台任务仍可能执行 done.Set()，因此超时路径不能 Dispose 事件，
+            // 否则会在工作线程上抛 ObjectDisposedException；交给 GC 回收。
+            ManualResetEvent done = new ManualResetEvent(false);
+            Action job = delegate
             {
-                Action job = delegate
+                try
                 {
-                    try
-                    {
-                        result = fn();
-                    }
-                    catch (Exception ex)
-                    {
-                        error = ex;
-                    }
-                    finally
-                    {
-                        done.Set();
-                    }
-                };
-                lock (_gate)
-                {
-                    _jobs.Enqueue(job);
+                    result = fn();
                 }
-                _signal.Set();
-                if (!done.WaitOne(timeoutMs))
+                catch (Exception ex)
                 {
-                    throw new TimeoutException(UiStrings.S(UiString.EngineTimeout));
+                    error = ex;
                 }
+                finally
+                {
+                    done.Set();
+                }
+            };
+            lock (_gate)
+            {
+                _jobs.Enqueue(job);
             }
+            _signal.Set();
+            if (!done.WaitOne(timeoutMs))
+            {
+                throw new TimeoutException(UiStrings.S(UiString.EngineTimeout));
+            }
+            done.Dispose();
             if (error != null) throw error;
             return result;
         }
@@ -187,34 +188,52 @@ namespace LiteReader.Pdf
         {
             Sync<object>(delegate
             {
-                CloseInternal();
+                // 先完整加载新文档，成功后才关闭旧文档：
+                // 打开失败（损坏/密码错误/取消）时用户仍停留在原来的文档和阅读位置。
                 IntPtr doc = Pdfium.FPDF_LoadDocument(path, string.IsNullOrEmpty(password) ? null : password);
                 if (doc == IntPtr.Zero)
                 {
                     int err = Pdfium.FPDF_GetLastError();
                     throw new PdfEngineException(ErrorMessage(err, path), err);
                 }
+
+                int pageCount;
+                SizeF[] pageSizes;
+                int[] rotations;
+                try
+                {
+                    pageCount = Pdfium.FPDF_GetPageCount(doc);
+                    if (pageCount <= 0)
+                    {
+                        throw new PdfEngineException(UiStrings.F(UiString.DocNoPages, path), Pdfium.FPDF_ERR_PAGE);
+                    }
+                    pageSizes = new SizeF[pageCount];
+                    rotations = new int[pageCount];
+                    for (int i = 0; i < pageCount; i++)
+                    {
+                        Pdfium.FS_SIZEF size = new Pdfium.FS_SIZEF();
+                        int ok = Pdfium.FPDF_GetPageSizeByIndexF(doc, i, ref size);
+                        float w = ok != 0 ? size.width : 612f;
+                        float h = ok != 0 ? size.height : 792f;
+                        if (w <= 0.5f || h <= 0.5f) { w = 612f; h = 792f; }
+                        pageSizes[i] = new SizeF(w, h);
+                        rotations[i] = -1;
+                    }
+                }
+                catch (Exception)
+                {
+                    try { Pdfium.FPDF_CloseDocument(doc); }
+                    catch (Exception) { }
+                    throw;
+                }
+
+                CloseInternal();   // 新文档已完全就绪，此时才丢弃旧文档
+
                 _document = doc;
                 _filePath = path;
-                int n = Pdfium.FPDF_GetPageCount(doc);
-                if (n <= 0)
-                {
-                    CloseInternal();
-                    throw new PdfEngineException(UiStrings.F(UiString.DocNoPages, path), Pdfium.FPDF_ERR_PAGE);
-                }
-                _pageCount = n;
-                _pageSizes = new SizeF[n];
-                _rotations = new int[n];
-                for (int i = 0; i < n; i++)
-                {
-                    Pdfium.FS_SIZEF size = new Pdfium.FS_SIZEF();
-                    int ok = Pdfium.FPDF_GetPageSizeByIndexF(doc, i, ref size);
-                    float w = ok != 0 ? size.width : 612f;
-                    float h = ok != 0 ? size.height : 792f;
-                    if (w <= 0.5f || h <= 0.5f) { w = 612f; h = 792f; }
-                    _pageSizes[i] = new SizeF(w, h);
-                    _rotations[i] = -1;
-                }
+                _pageCount = pageCount;
+                _pageSizes = pageSizes;
+                _rotations = rotations;
                 return null;
             }, 60000);
         }
@@ -319,6 +338,13 @@ namespace LiteReader.Pdf
             {
                 if (_stopped) return;
                 TileResult result = RenderOne(request);
+                if (result == null)
+                {
+                    // 渲染失败也要把 request 回传：UI 需要清掉 pending，
+                    // 否则该瓦片在当前缩放级别会永久空白。
+                    result = new TileResult();
+                    result.Request = request;
+                }
                 TileReadyHandler handler = TileReady;
                 if (handler != null)
                 {
@@ -355,6 +381,7 @@ namespace LiteReader.Pdf
 
             Bitmap bitmap = new Bitmap(w, h, PixelFormat.Format32bppArgb);
             BitmapData data = null;
+            bool success = false;
             try
             {
                 data = bitmap.LockBits(new Rectangle(0, 0, w, h), ImageLockMode.WriteOnly, PixelFormat.Format32bppArgb);
@@ -380,6 +407,7 @@ namespace LiteReader.Pdf
                     clip.bottom = h;
                     Pdfium.FPDF_RenderPageBitmapWithMatrix(pdfBitmap, page, ref matrix, ref clip,
                         Pdfium.FPDF_ANNOT | Pdfium.FPDF_LCD_TEXT);
+                    success = true;
                 }
                 finally
                 {
@@ -388,8 +416,6 @@ namespace LiteReader.Pdf
             }
             catch (Exception)
             {
-                try { bitmap.Dispose(); }
-                catch (Exception) { }
                 return null;
             }
             finally
@@ -397,6 +423,11 @@ namespace LiteReader.Pdf
                 if (data != null)
                 {
                     try { bitmap.UnlockBits(data); }
+                    catch (Exception) { }
+                }
+                if (!success)
+                {
+                    try { bitmap.Dispose(); }
                     catch (Exception) { }
                 }
             }
@@ -563,9 +594,12 @@ namespace LiteReader.Pdf
                 _jobs.Clear();
             }
             _signal.Set();
-            try { _thread.Join(1500); }
+            bool joined = false;
+            try { joined = _thread.Join(1500); }
             catch (Exception) { }
-            _signal.Close();
+            // 线程可能还卡在 FPDF 调用里；此时关闭事件会让它下次 WaitOne 抛
+            // ObjectDisposedException（后台线程未捕获会直接终止进程）。没退出就不关。
+            if (joined) _signal.Close();
         }
     }
 }

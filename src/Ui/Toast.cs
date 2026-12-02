@@ -27,7 +27,7 @@ namespace LiteReader.Ui
             Font = UiFont.Create(9f, FontStyle.Regular);
 
             Size sz = TextRenderer.MeasureText(text, Font);
-            Size = new Size(sz.Width + 30, sz.Height + 20);
+            Size = new Size(sz.Width + DpiUtil.Px(30), sz.Height + DpiUtil.Px(20));
             Location = new Point(Math.Max(0, anchor.X - Width / 2), Math.Max(0, anchor.Y - Height));
 
             _timer = new Timer();
@@ -72,6 +72,16 @@ namespace LiteReader.Ui
             _timer.Start();
         }
 
+        protected override void Dispose(bool disposing)
+        {
+            if (disposing && _timer != null)
+            {
+                _timer.Stop();
+                _timer.Dispose();
+            }
+            base.Dispose(disposing);
+        }
+
         /// <summary>在 owner 窗口底部中央弹出一条提示。</summary>
         public static void ShowTip(Form owner, string text)
         {
@@ -82,7 +92,7 @@ namespace LiteReader.Ui
                     _current._timer.Stop();
                     _current.Close();
                 }
-                Point anchor = new Point(owner.Left + owner.Width / 2, owner.Top + owner.Height - 56);
+                Point anchor = new Point(owner.Left + owner.Width / 2, owner.Top + owner.Height - DpiUtil.Px(56));
                 Toast toast = new Toast(text, anchor);
                 _current = toast;
                 toast.FormClosed += delegate

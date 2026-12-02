@@ -143,6 +143,7 @@ namespace LiteReader.App
         OpenFileFailed,
         OpenDamaged,
         PasswordRequired,
+        PasswordTooMany,
         UnsupportedSecurity,
         PageNotFound,
         OpenCodeFailed,
@@ -318,6 +319,8 @@ namespace LiteReader.App
                 "檔案已損壞，或不是有效的 PDF：{0}", "The file is damaged or not a valid PDF: {0}");
             Add(UiString.PasswordRequired, "PDF 已加密，需要密码", "PDF 已加密，需要密碼",
                 "This PDF is encrypted and needs a password");
+            Add(UiString.PasswordTooMany, "密码错误次数过多，已取消打开",
+                "密碼錯誤次數過多，已取消開啟", "Too many incorrect passwords; open cancelled");
             Add(UiString.UnsupportedSecurity, "PDF 使用了不支持的加密方式",
                 "PDF 使用了不支援的加密方式", "This PDF uses an unsupported encryption method");
             Add(UiString.PageNotFound, "页面不存在", "頁面不存在", "The page does not exist");

@@ -87,6 +87,7 @@ namespace LiteReader
         }
 
         private readonly Settings _settings;
+        private string _themeBeforeOverride;
         private readonly PdfEngine _engine;
         private readonly PageLayout _layout = new PageLayout();
         private readonly TileCache _cache;
@@ -143,7 +144,12 @@ namespace LiteReader
         public MainForm(string initialFile, string themeOverride)
         {
             _settings = Settings.Load();
-            if (!string.IsNullOrEmpty(themeOverride)) _settings.Theme = themeOverride;
+            if (!string.IsNullOrEmpty(themeOverride))
+            {
+                // --dark/--light 只影响本次运行；退出时恢复用户原来的设置。
+                _themeBeforeOverride = _settings.Theme;
+                _settings.Theme = themeOverride;
+            }
             InitializeLanguage();
             _scale = DpiUtil.Scale;
 
@@ -240,9 +246,12 @@ namespace LiteReader
         private void LogWindowState()
         {
             if (!Diag.Enabled) return;
-            Diag.Log(string.Format("window bounds={0}x{1}+{2}+{3} client={4}x{5} dpi={6:F2} borderless={7} topmost={8} scale={9:F2}",
-                Bounds.Width, Bounds.Height, Bounds.X, Bounds.Y, ClientSize.Width, ClientSize.Height,
-                CreateGraphics().DpiX, _settings.Borderless, TopMost, DpiUtil.Scale));
+            using (Graphics g = CreateGraphics())
+            {
+                Diag.Log(string.Format("window bounds={0}x{1}+{2}+{3} client={4}x{5} dpi={6:F2} borderless={7} topmost={8} scale={9:F2}",
+                    Bounds.Width, Bounds.Height, Bounds.X, Bounds.Y, ClientSize.Width, ClientSize.Height,
+                    g.DpiX, _settings.Borderless, TopMost, DpiUtil.Scale));
+            }
         }
 
         private void SaveWindowState()
@@ -462,6 +471,7 @@ namespace LiteReader
 
         protected override void OnFormClosing(FormClosingEventArgs e)
         {
+            if (_themeBeforeOverride != null) _settings.Theme = _themeBeforeOverride;
             SaveWindowState();
             _settings.Save();
             base.OnFormClosing(e);
@@ -846,10 +856,10 @@ namespace LiteReader
 
         private void OnTileReady(TileResult result)
         {
-            if (result == null || result.Bitmap == null) return;
+            if (result == null || result.Request == null) return;
             if (IsDisposed || !IsHandleCreated)
             {
-                result.Bitmap.Dispose();
+                if (result.Bitmap != null) result.Bitmap.Dispose();
                 return;
             }
             try
@@ -858,18 +868,20 @@ namespace LiteReader
             }
             catch (Exception)
             {
-                result.Bitmap.Dispose();
+                if (result.Bitmap != null) result.Bitmap.Dispose();
             }
         }
 
         private void HandleTileReady(TileResult result)
         {
+            if (result == null || result.Request == null) return;
             if (IsDisposed)
             {
                 if (result.Bitmap != null) result.Bitmap.Dispose();
                 return;
             }
             _pending.Remove(result.Request.Key);
+            if (result.Bitmap == null) return;   // 渲染失败：清 pending，等下次重绘再试
             if (result.Request.Key.Bucket != CurrentBucket())
             {
                 result.Bitmap.Dispose();

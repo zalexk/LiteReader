@@ -165,6 +165,40 @@ internal static class EngineTests
             SizeF first = engine.GetPageSize(0);
             Check(first.Width > 0 && first.Height > 0, "page size positive", first.Width + "x" + first.Height);
 
+            // 打开失败不能等同于“关闭当前文档”：失败后原文档仍应可用。
+            string badPath = Path.Combine(Path.GetTempPath(), "litereader-invalid-open.txt");
+            File.WriteAllText(badPath, "not a pdf");
+            int pagesBefore = engine.PageCount;
+            bool invalidFailed = false;
+            try
+            {
+                engine.Open(badPath, null);
+            }
+            catch (PdfEngineException)
+            {
+                invalidFailed = true;
+            }
+            finally
+            {
+                try { File.Delete(badPath); }
+                catch (Exception) { }
+            }
+            Check(invalidFailed, "invalid open throws", null);
+            Check(engine.PageCount == pagesBefore && engine.PageCount > 0,
+                "invalid open preserves document", "pages=" + engine.PageCount);
+
+            // pdfium 按 UTF-8 解释文件路径，中文路径必须可打开。
+            string unicodePath = Path.Combine(Path.GetTempPath(),
+                "litereader-中文-" + Guid.NewGuid().ToString("N") + ".pdf");
+            File.Copy(pdf, unicodePath, true);
+            using (PdfEngine unicodeEngine = new PdfEngine())
+            {
+                unicodeEngine.Open(unicodePath, null);
+                Check(unicodeEngine.PageCount > 0, "unicode path open", unicodePath);
+            }
+            try { File.Delete(unicodePath); }
+            catch (Exception) { }
+
             int chars = engine.GetCharCount(0);
             Console.WriteLine("chars    page0=" + chars);
             if (chars > 0)

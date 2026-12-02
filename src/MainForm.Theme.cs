@@ -25,7 +25,9 @@ namespace LiteReader
         private void SetTheme(string theme)
         {
             if (theme != "light" && theme != "dark") theme = "auto";
+            _themeBeforeOverride = null;   // 用户主动选过主题后，命令行覆盖不再回滚
             _settings.Theme = theme;
+            if (theme == "auto") SystemTheme.Invalidate();
             _settings.Save();
             ApplyTheme();
             string label = UiStrings.S(theme == "light" ? UiString.ThemeLight : (theme == "dark" ? UiString.ThemeDark : UiString.FollowSystem));

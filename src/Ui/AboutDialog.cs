@@ -23,7 +23,8 @@ namespace LiteReader.Ui
             }
         }
 
-        private const string AppTitle = "LiteReader 1.0";
+        private static readonly string AppTitle =
+            "LiteReader " + typeof(AboutDialog).Assembly.GetName().Version.ToString(2);
 
         private readonly string[] _intro;
         private readonly string _sectionTitle;

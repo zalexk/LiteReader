@@ -8,8 +8,26 @@ namespace LiteReader.App
     {
         private const string KeyPath = @"Software\Microsoft\Windows\CurrentVersion\Themes\Personalize";
 
+        private static bool _hasCache;
+        private static bool _cachedDark;
+
         /// <summary>系统当前是否为深色应用模式（读取失败时按浅色处理）。</summary>
         public static bool IsDark()
+        {
+            if (_hasCache) return _cachedDark;
+            bool dark = ReadDark();
+            _cachedDark = dark;
+            _hasCache = true;
+            return dark;
+        }
+
+        /// <summary>系统主题变化（WM_SETTINGCHANGE）时调用，下次读取重新查注册表。</summary>
+        public static void Invalidate()
+        {
+            _hasCache = false;
+        }
+
+        private static bool ReadDark()
         {
             try
             {

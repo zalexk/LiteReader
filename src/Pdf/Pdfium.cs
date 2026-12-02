@@ -64,10 +64,12 @@ namespace LiteReader.Pdf
         [DllImport(Dll, CallingConvention = CallingConvention.Cdecl)]
         public static extern void FPDF_DestroyLibrary();
 
-        [DllImport(Dll, CallingConvention = CallingConvention.Cdecl, CharSet = CharSet.Ansi)]
+        // pdfium 在 Windows 上按 UTF-8 解释文件路径；用 LPStr 会走系统 ACP，
+        // 中文/日文等非 ANSI 路径会被转成乱码，表现为“无法打开文件”。
+        [DllImport(Dll, CallingConvention = CallingConvention.Cdecl)]
         public static extern IntPtr FPDF_LoadDocument(
-            [MarshalAs(UnmanagedType.LPStr)] string filePath,
-            [MarshalAs(UnmanagedType.LPStr)] string password);
+            [MarshalAs(UnmanagedType.LPUTF8Str)] string filePath,
+            [MarshalAs(UnmanagedType.LPUTF8Str)] string password);
 
         [DllImport(Dll, CallingConvention = CallingConvention.Cdecl)]
         public static extern int FPDF_GetLastError();

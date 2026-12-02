@@ -89,6 +89,11 @@ namespace LiteReader.App
 
                 lock (_sync)
                 {
+                    if (_stopping)
+                    {
+                        if (bitmap != null) bitmap.Dispose();
+                        return;
+                    }
                     if (bitmap != null) _cache[path] = bitmap;
                     else _failed[path] = true;
                 }
@@ -151,11 +156,12 @@ namespace LiteReader.App
                 _thread = null;
                 Monitor.PulseAll(_sync);
             }
+            bool joined = false;
             if (thread != null)
             {
                 try
                 {
-                    thread.Join(1500);
+                    joined = thread.Join(1500);
                 }
                 catch (Exception)
                 {
@@ -179,8 +185,10 @@ namespace LiteReader.App
                 }
             }
 
-            if (_engine != null)
+            if (_engine != null && joined)
             {
+                // Join 超时说明后台线程还在用这个引擎；此时释放会造成 use-after-free，
+                // 宁可留给进程退出回收。
                 _engine.Dispose();
                 _engine = null;
             }

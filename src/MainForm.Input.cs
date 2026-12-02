@@ -63,6 +63,7 @@ namespace LiteReader
             }
             if (m.Msg == WM_SETTINGCHANGE && _settings != null && _settings.Theme == "auto")
             {
+                SystemTheme.Invalidate();
                 ApplyTheme();
             }
             if (_sizingHandled(ref m)) return;
