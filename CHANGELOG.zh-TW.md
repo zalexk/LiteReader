@@ -41,5 +41,5 @@
 - 全域快速鍵在提高權限的視窗前景時受 Windows UIPI 限制。
 - 數千頁的大型文件首次開啟需要預掃頁面尺寸，可能耗時 1–3 秒。
 
-[Unreleased]: https://github.com/OWNER/LiteReader/compare/v1.0.0...HEAD
-[1.0.0]: https://github.com/OWNER/LiteReader/releases/tag/v1.0.0
+[Unreleased]: https://github.com/zalexk/LiteReader/compare/v1.0.0...HEAD
+[1.0.0]: https://github.com/zalexk/LiteReader/releases/tag/v1.0.0

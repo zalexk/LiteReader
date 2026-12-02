@@ -41,5 +41,5 @@ The first open-source release.
 - Global hotkeys are limited by Windows UIPI while an elevated window is focused.
 - Large documents with thousands of pages need a page-size pre-scan on first open, which may take 1–3 seconds.
 
-[Unreleased]: https://github.com/OWNER/LiteReader/compare/v1.0.0...HEAD
-[1.0.0]: https://github.com/OWNER/LiteReader/releases/tag/v1.0.0
+[Unreleased]: https://github.com/zalexk/LiteReader/compare/v1.0.0...HEAD
+[1.0.0]: https://github.com/zalexk/LiteReader/releases/tag/v1.0.0

@@ -1,7 +1,7 @@
 # LiteReader
 
-[![CI](https://github.com/OWNER/LiteReader/actions/workflows/ci.yml/badge.svg)](https://github.com/OWNER/LiteReader/actions/workflows/ci.yml)
-[![Release](https://img.shields.io/github/v/release/OWNER/LiteReader?sort=semver)](https://github.com/OWNER/LiteReader/releases)
+[![CI](https://github.com/zalexk/LiteReader/actions/workflows/ci.yml/badge.svg)](https://github.com/zalexk/LiteReader/actions/workflows/ci.yml)
+[![Release](https://img.shields.io/github/v/release/zalexk/LiteReader?sort=semver)](https://github.com/zalexk/LiteReader/releases)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 ![Platform](https://img.shields.io/badge/platform-Windows%2010%20%7C%2011%20x64-0078D4)
 
@@ -21,7 +21,7 @@
 
 ## 下載
 
-從 [Releases](https://github.com/OWNER/LiteReader/releases/latest) 下載最新的 `LiteReader.exe`，放到任意目錄雙擊執行即可，沒有安裝程式。
+從 [Releases](https://github.com/zalexk/LiteReader/releases/latest) 下載最新的 `LiteReader.exe`，放到任意目錄雙擊執行即可，沒有安裝程式。
 
 - 系統需求：Windows 10 / 11 x64。ARM64 與 32 位元系統尚未支援。
 - 可攜：設定寫在 exe 同目錄的 `settings.ini`；目錄不可寫時回退到 `%APPDATA%\LiteReader\`。

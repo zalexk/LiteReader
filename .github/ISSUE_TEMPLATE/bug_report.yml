@@ -7,7 +7,7 @@ body:
     attributes:
       value: |
         感谢反馈。请尽量提供可复现的步骤和最小的 PDF 文件（如果方便）。
-        如果问题涉及安全（崩溃、越界、代码执行），请改用 [安全策略](https://github.com/OWNER/LiteReader/security/policy) 中的私密渠道。
+        如果问题涉及安全（崩溃、越界、代码执行），请改用 [安全策略](https://github.com/zalexk/LiteReader/security/policy) 中的私密渠道。
 
   - type: input
     id: version

@@ -1,7 +1,7 @@
 # LiteReader
 
-[![CI](https://github.com/OWNER/LiteReader/actions/workflows/ci.yml/badge.svg)](https://github.com/OWNER/LiteReader/actions/workflows/ci.yml)
-[![Release](https://img.shields.io/github/v/release/OWNER/LiteReader?sort=semver)](https://github.com/OWNER/LiteReader/releases)
+[![CI](https://github.com/zalexk/LiteReader/actions/workflows/ci.yml/badge.svg)](https://github.com/zalexk/LiteReader/actions/workflows/ci.yml)
+[![Release](https://img.shields.io/github/v/release/zalexk/LiteReader?sort=semver)](https://github.com/zalexk/LiteReader/releases)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 ![Platform](https://img.shields.io/badge/platform-Windows%2010%20%7C%2011%20x64-0078D4)
 
@@ -21,7 +21,7 @@ Stack: C# 5 (.NET Framework 4.8, included with Windows—no runtime to install) 
 
 ## Download
 
-Download the latest `LiteReader.exe` from [Releases](https://github.com/OWNER/LiteReader/releases/latest). Put it anywhere and double-click; there is no installer.
+Download the latest `LiteReader.exe` from [Releases](https://github.com/zalexk/LiteReader/releases/latest). Put it anywhere and double-click; there is no installer.
 
 - Requirements: Windows 10 / 11 x64. ARM64 and 32-bit systems are not supported.
 - Portable: settings live in `settings.ini` next to the exe; if that directory is not writable, they fall back to `%APPDATA%\LiteReader\`.

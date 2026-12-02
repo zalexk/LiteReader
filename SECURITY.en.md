@@ -4,7 +4,7 @@
 
 ## Supported Versions
 
-Only the version in the [latest release](https://github.com/OWNER/LiteReader/releases/latest) receives security fixes. Please confirm the issue reproduces on the latest version first; problems in older versions are usually fixed only in the newest release.
+Only the version in the [latest release](https://github.com/zalexk/LiteReader/releases/latest) receives security fixes. Please confirm the issue reproduces on the latest version first; problems in older versions are usually fixed only in the newest release.
 
 ## Reporting a Vulnerability
 

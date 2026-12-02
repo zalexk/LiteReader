@@ -41,5 +41,5 @@
 - 全局快捷键在提权窗口前台时受 Windows UIPI 限制。
 - 数千页的大文档首次打开需要预扫描页面尺寸，可能耗时 1–3 秒。
 
-[Unreleased]: https://github.com/OWNER/LiteReader/compare/v1.0.0...HEAD
-[1.0.0]: https://github.com/OWNER/LiteReader/releases/tag/v1.0.0
+[Unreleased]: https://github.com/zalexk/LiteReader/compare/v1.0.0...HEAD
+[1.0.0]: https://github.com/zalexk/LiteReader/releases/tag/v1.0.0

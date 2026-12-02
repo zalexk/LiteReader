@@ -4,7 +4,7 @@
 
 ## 支援的版本
 
-只有[最新 Release](https://github.com/OWNER/LiteReader/releases/latest) 中的版本會收到安全修正。請先確認問題能在最新版重現；舊版本的問題通常只會在新版本中修正。
+只有[最新 Release](https://github.com/zalexk/LiteReader/releases/latest) 中的版本會收到安全修正。請先確認問題能在最新版重現；舊版本的問題通常只會在新版本中修正。
 
 ## 回報漏洞
 

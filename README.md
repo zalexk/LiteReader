@@ -1,7 +1,7 @@
 # LiteReader
 
-[![CI](https://github.com/OWNER/LiteReader/actions/workflows/ci.yml/badge.svg)](https://github.com/OWNER/LiteReader/actions/workflows/ci.yml)
-[![Release](https://img.shields.io/github/v/release/OWNER/LiteReader?sort=semver)](https://github.com/OWNER/LiteReader/releases)
+[![CI](https://github.com/zalexk/LiteReader/actions/workflows/ci.yml/badge.svg)](https://github.com/zalexk/LiteReader/actions/workflows/ci.yml)
+[![Release](https://img.shields.io/github/v/release/zalexk/LiteReader?sort=semver)](https://github.com/zalexk/LiteReader/releases)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 ![Platform](https://img.shields.io/badge/platform-Windows%2010%20%7C%2011%20x64-0078D4)
 
@@ -23,7 +23,7 @@ A lightweight, portable, borderless, always-on-top PDF reader for Windows 10/11 
 
 ## 下载
 
-从 [Releases](https://github.com/OWNER/LiteReader/releases/latest) 下载最新的 `LiteReader.exe`，放到任意目录双击运行即可，没有安装程序。
+从 [Releases](https://github.com/zalexk/LiteReader/releases/latest) 下载最新的 `LiteReader.exe`，放到任意目录双击运行即可，没有安装程序。
 
 - 系统要求：Windows 10 / 11 x64。ARM64 与 32 位系统未支持。
 - 便携：配置写在 exe 同目录的 `settings.ini`；目录不可写时回落到 `%APPDATA%\LiteReader\`。
