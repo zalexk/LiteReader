@@ -4,6 +4,12 @@
 
 本專案的版本號遵循 [Semantic Versioning](https://semver.org/)，格式參考 [Keep a Changelog](https://keepachangelog.com/zh-TW/1.1.0/)。
 
+## [Unreleased]
+
+### 變更
+
+- 頂端列按鈕順序調整為「置頂、最小化、最大化、關閉」；最大化按鈕只切換視窗狀態，全螢幕仍透過右鍵選單或 `F11` 進入。
+
 ## [1.1.0] - 2026-12-03
 
 ### 新增

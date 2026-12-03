@@ -58,6 +58,9 @@ internal static class UiProbe
     private static extern bool IsWindowVisible(IntPtr hWnd);
 
     [DllImport("user32.dll")]
+    private static extern bool IsZoomed(IntPtr hWnd);
+
+    [DllImport("user32.dll")]
     private static extern bool SetProcessDPIAware();
 
     [DllImport("user32.dll")]
@@ -88,8 +91,9 @@ internal static class UiProbe
         GetWindowText(hwnd, text, text.Capacity);
         RECT rect;
         GetWindowRect(hwnd, out rect);
-        return string.Format("class={0} visible={1} rect={2}x{3} text='{4}'",
-            cls, IsWindowVisible(hwnd), rect.Right - rect.Left, rect.Bottom - rect.Top, text);
+        return string.Format("class={0} visible={1} rect={2}x{3} max={4} text='{5}'",
+            cls, IsWindowVisible(hwnd), rect.Right - rect.Left, rect.Bottom - rect.Top,
+            IsZoomed(hwnd), text);
     }
 
     [DllImport("user32.dll")]
@@ -286,6 +290,7 @@ internal static class UiProbe
 
     private static void DumpProcessWindows()
     {
+        Console.WriteLine("  working area=" + SystemInformation.WorkingArea);
         Console.WriteLine("  top-level windows after actions:");
         EnumWindows(delegate(IntPtr w, IntPtr l)
         {
@@ -356,18 +361,18 @@ internal static class UiProbe
                 PostMessage(hwnd, 0x020A, (IntPtr)(delta << 16), (IntPtr)MouseLParam(400, 400));
                 Thread.Sleep(120);
             }
-            else if (lower == "clickfull")
+            else if (lower == "clickmax")
             {
-                // 点击顶部条上的全屏按钮（按 DPI 缩放后的按钮布局计算中心点）
+                // 点击顶部条上的最大化按钮（右起第二个：关闭、最大化、最小化、置顶）
                 RECT rc;
                 GetClientRect(hwnd, out rc);
                 double sc = GetDpiForWindow(hwnd) / 96.0;
                 int bsize = (int)Math.Round(26 * sc) - (int)Math.Round(8 * sc);
                 int gap = Math.Max(1, (int)Math.Round(2 * sc));
                 int margin = (int)Math.Round(10 * sc);
-                int x = rc.Right - margin - 2 * (bsize + gap) - bsize / 2;
+                int x = rc.Right - margin - (bsize + gap) - bsize / 2;
                 int y = (int)Math.Round(4 * sc) + bsize / 2;
-                Console.WriteLine("  clickfull at " + x + "," + y + " client=" + rc.Right + "x" + rc.Bottom);
+                Console.WriteLine("  clickmax at " + x + "," + y + " client=" + rc.Right + "x" + rc.Bottom);
                 PostMessage(hwnd, 0x0200, (IntPtr)0, (IntPtr)MouseLParam(x, y));
                 Thread.Sleep(350);
                 PostMessage(hwnd, 0x0201, (IntPtr)1, (IntPtr)MouseLParam(x, y));

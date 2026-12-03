@@ -135,7 +135,7 @@ namespace LiteReader
         // 可点击区域（每次绘制时刷新）
         private Rectangle _btnPin = Rectangle.Empty;
         private Rectangle _btnMin = Rectangle.Empty;
-        private Rectangle _btnFull = Rectangle.Empty;
+        private Rectangle _btnMax = Rectangle.Empty;
         private Rectangle _btnClose = Rectangle.Empty;
         private Rectangle _scrollThumb = Rectangle.Empty;
         private Rectangle _scrollHit = Rectangle.Empty;
@@ -637,14 +637,15 @@ namespace LiteReader
             int size = h - DpiUtil.Px(8);
             int gap = DpiUtil.Px(2);
             int margin = DpiUtil.Px(10);
+            // 自右向左：关闭、最大化/还原、最小化、置顶；实际从左到右即 置顶、最小化、最大化、关闭
             _btnClose = new Rectangle(width - margin - size, DpiUtil.Px(4), size, size);
-            _btnMin = new Rectangle(_btnClose.Left - size - gap, DpiUtil.Px(4), size, size);
-            _btnFull = new Rectangle(_btnMin.Left - size - gap, DpiUtil.Px(4), size, size);
-            _btnPin = new Rectangle(_btnFull.Left - size - gap, DpiUtil.Px(4), size, size);
+            _btnMax = new Rectangle(_btnClose.Left - size - gap, DpiUtil.Px(4), size, size);
+            _btnMin = new Rectangle(_btnMax.Left - size - gap, DpiUtil.Px(4), size, size);
+            _btnPin = new Rectangle(_btnMin.Left - size - gap, DpiUtil.Px(4), size, size);
 
             DrawIconButton(g, _btnPin, 1, TopMost);
-            DrawIconButton(g, _btnFull, 4, false);
             DrawIconButton(g, _btnMin, 2, false);
+            DrawIconButton(g, _btnMax, 4, false);
             DrawIconButton(g, _btnClose, 3, false);
 
             int pageX = _btnPin.Left - DpiUtil.Px(12);
@@ -732,10 +733,11 @@ namespace LiteReader
                 }
                 else if (kind == 4)
                 {
-                    // 全屏 / 退出全屏：窗口态画单个方框（最大化），全屏态画两个错位方框（还原）
+                    // 最大化 / 还原：窗口态单个方框，最大化态两个错位方框
+                    bool maximized = WindowState == FormWindowState.Maximized;
                     int side = s * 2 + 2;
                     int half = side / 2;
-                    if (!_fullscreen)
+                    if (!maximized)
                     {
                         g.DrawRectangle(pen, cx - half, cy - half, side, side);
                     }

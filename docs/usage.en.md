@@ -34,7 +34,7 @@ On launch you land on the home screen instead of reopening the last file:
 | Home: click a recent entry | Open that file |
 | Home: click × on an entry | Remove it from recent files |
 
-The top bar appears only when the pointer nears the top edge and hides after 2.4 seconds. In single-page/presentation mode it is hidden by default and reappears when the pointer moves to the top. It holds the file name, page number, pin button, fullscreen toggle, minimize, and close.
+The top bar appears only when the pointer nears the top edge and hides after 2.4 seconds. In single-page/presentation mode it is hidden by default and reappears when the pointer moves to the top. It holds the file name, page number, pin button, minimize, maximize/restore, and close.
 
 ### Keyboard
 

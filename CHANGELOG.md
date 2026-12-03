@@ -4,6 +4,12 @@
 
 本项目的版本号遵循 [Semantic Versioning](https://semver.org/lang/zh-CN/)，格式参考 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)。
 
+## [Unreleased]
+
+### 变更
+
+- 顶部条按钮顺序调整为「置顶、最小化、最大化、关闭」；最大化按钮只切换窗口状态，全屏仍通过右键菜单或 `F11` 进入。
+
 ## [1.1.0] - 2026-12-03
 
 ### 新增

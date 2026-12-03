@@ -4,6 +4,12 @@
 
 This project follows [Semantic Versioning](https://semver.org/). The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [Unreleased]
+
+### Changed
+
+- Top-bar buttons now read pin, minimize, maximize, and close from left to right. The maximize button only toggles the window state; fullscreen stays on the context menu and `F11`.
+
 ## [1.1.0] - 2026-12-03
 
 ### Added

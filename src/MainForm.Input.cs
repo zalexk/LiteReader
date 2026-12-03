@@ -28,6 +28,7 @@ namespace LiteReader
         private const int HTCLIENT = 1;
         private const int HTCAPTION = 2;
         private const int WM_NCLBUTTONDBLCLK = 0x00A3;
+        private const int WM_GETMINMAXINFO = 0x0024;
         private const int HTLEFT = 10;
         private const int HTRIGHT = 11;
         private const int HTTOP = 12;
@@ -43,6 +44,23 @@ namespace LiteReader
             public IntPtr dwData;
             public int cbData;
             public IntPtr lpData;
+        }
+
+        [StructLayout(LayoutKind.Sequential)]
+        private struct MPoint
+        {
+            public int X;
+            public int Y;
+        }
+
+        [StructLayout(LayoutKind.Sequential)]
+        private struct MINMAXINFO
+        {
+            public MPoint Reserved;
+            public MPoint MaxSize;
+            public MPoint MaxPosition;
+            public MPoint MinTrackSize;
+            public MPoint MaxTrackSize;
         }
 
         [StructLayout(LayoutKind.Sequential)]
@@ -65,6 +83,17 @@ namespace LiteReader
             {
                 SystemTheme.Invalidate();
                 ApplyTheme();
+            }
+            if (m.Msg == WM_GETMINMAXINFO && _settings != null && _settings.Borderless)
+            {
+                // 无边框窗口默认按“整个屏幕”最大化，会盖住任务栏；改为按当前显示器工作区最大化。
+                MINMAXINFO info = (MINMAXINFO)Marshal.PtrToStructure(m.LParam, typeof(MINMAXINFO));
+                Rectangle work = Screen.FromControl(this).WorkingArea;
+                info.MaxPosition.X = work.Left;
+                info.MaxPosition.Y = work.Top;
+                info.MaxSize.X = work.Width;
+                info.MaxSize.Y = work.Height;
+                Marshal.StructureToPtr(info, m.LParam, false);
             }
             if (_sizingHandled(ref m)) return;
             if (_globalKeys != null && _globalKeys.TryHandleMessage(ref m)) return;
@@ -243,7 +272,7 @@ namespace LiteReader
 
         private bool IsChromeButton(Point client)
         {
-            return _btnPin.Contains(client) || _btnFull.Contains(client) ||
+            return _btnPin.Contains(client) || _btnMax.Contains(client) ||
                    _btnMin.Contains(client) || _btnClose.Contains(client);
         }
 
@@ -265,7 +294,7 @@ namespace LiteReader
             if (_settings.Borderless && _chromeVisible && e.Y < StripHeight)
             {
                 if (_btnPin.Contains(e.Location)) { ToggleTopMost(); return; }
-                if (_btnFull.Contains(e.Location)) { ToggleFullscreen(); return; }
+                if (_btnMax.Contains(e.Location)) { ToggleMaximize(); return; }
                 if (_btnMin.Contains(e.Location)) { WindowState = FormWindowState.Minimized; return; }
                 if (_btnClose.Contains(e.Location)) { Close(); return; }
             }
@@ -322,7 +351,7 @@ namespace LiteReader
             if (_settings.Borderless && _chromeVisible && e.Y >= 0 && e.Y < StripHeight)
             {
                 if (_btnPin.Contains(e.Location)) hover = 1;
-                else if (_btnFull.Contains(e.Location)) hover = 4;
+                else if (_btnMax.Contains(e.Location)) hover = 4;
                 else if (_btnMin.Contains(e.Location)) hover = 2;
                 else if (_btnClose.Contains(e.Location)) hover = 3;
             }

@@ -392,6 +392,14 @@ namespace LiteReader
             }
         }
 
+        // 顶部条的最大化/还原按钮：只切换窗口状态，全屏仍走右键「全屏 F11」。
+        private void ToggleMaximize()
+        {
+            WindowState = WindowState == FormWindowState.Maximized
+                ? FormWindowState.Normal
+                : FormWindowState.Maximized;
+        }
+
         private void ToggleFullscreen()
         {
             if (!_fullscreen)
@@ -410,7 +418,12 @@ namespace LiteReader
             {
                 _fullscreen = false;
                 FormBorderStyle = _restoreBorder;
-                if (_restoreBounds.Width >= MinimumSize.Width && _restoreBounds.Height >= MinimumSize.Height)
+                if (_restoreState == FormWindowState.Maximized)
+                {
+                    // 从最大化进入全屏时没有可恢复的 Normal 边界，直接交给系统重新最大化
+                    WindowState = FormWindowState.Maximized;
+                }
+                else if (_restoreBounds.Width >= MinimumSize.Width && _restoreBounds.Height >= MinimumSize.Height)
                 {
                     Bounds = _restoreBounds;
                     WindowState = _restoreState;
