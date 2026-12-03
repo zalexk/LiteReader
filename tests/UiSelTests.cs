@@ -180,20 +180,22 @@ namespace LiteReaderTests
             Check(!MenuItemEnabled(form, UiString.MenuLockAspect), "aspect: 连续滚动时锁定比例置灰");
             Check(!MenuItemEnabled(form, UiString.MenuFollowAspect), "aspect: 连续滚动时比例跟随置灰");
 
+            // CI 的桌面只有 1024x768，窗口尺寸超过屏幕会被 Windows 夹到最大跟踪尺寸，
+            // 因此这里用 900x700：既小于桌面，又能在 4:3 页面上得到 900x675 的比例结果。
             RECTL rc = new RECTL();
-            rc.Right = 1200;
-            rc.Bottom = 800;
+            rc.Right = 900;
+            rc.Bottom = 700;
             SendMessage(form.Handle, WM_SIZING, (IntPtr)2, ref rc); // WMSZ_RIGHT
-            Check(rc.Right - rc.Left == 1200 && rc.Bottom - rc.Top == 800,
-                "aspect: 连续滚动 WM_SIZING 保持 1200x800");
+            Check(rc.Right - rc.Left == 900 && rc.Bottom - rc.Top == 700,
+                "aspect: 连续滚动 WM_SIZING 保持 900x700");
 
             int frameW = form.Width - form.ClientSize.Width;
             int frameH = form.Height - form.ClientSize.Height;
 
-            SetWindowPos(form.Handle, IntPtr.Zero, 0, 0, 1200, 800,
+            SetWindowPos(form.Handle, IntPtr.Zero, 0, 0, 900, 700,
                 SWP_NOMOVE | SWP_NOZORDER | SWP_NOACTIVATE);
             Pump(600);
-            Check(form.ClientSize.Width == 1200 - frameW && form.ClientSize.Height == 800 - frameH,
+            Check(form.ClientSize.Width == 900 - frameW && form.ClientSize.Height == 700 - frameH,
                 "aspect: 连续滚动改尺寸不被比例化（" + form.ClientSize.Width + "x" + form.ClientSize.Height + "）");
 
             Invoke(form, "ToggleMode");
@@ -201,17 +203,17 @@ namespace LiteReaderTests
             Check(MenuItemEnabled(form, UiString.MenuLockAspect), "aspect: 单页时锁定比例可用");
 
             RECTL rc2 = new RECTL();
-            rc2.Right = 1200;
-            rc2.Bottom = 800;
+            rc2.Right = 900;
+            rc2.Bottom = 700;
             SendMessage(form.Handle, WM_SIZING, (IntPtr)2, ref rc2);
-            Check(rc2.Right - rc2.Left == 1200 && rc2.Bottom - rc2.Top == 900,
-                "aspect: 单页 WM_SIZING 纠成 1200x900（" + (rc2.Right - rc2.Left) + "x" + (rc2.Bottom - rc2.Top) + "）");
+            Check(rc2.Right - rc2.Left == 900 && rc2.Bottom - rc2.Top == 675,
+                "aspect: 单页 WM_SIZING 纠成 900x675（" + (rc2.Right - rc2.Left) + "x" + (rc2.Bottom - rc2.Top) + "）");
 
             // 两次外部改尺寸（模拟用户拖动）：第二次的值必须和第一次不同，否则不会触发 OnResize
-            SetWindowPos(form.Handle, IntPtr.Zero, 0, 0, 1200, 801,
+            SetWindowPos(form.Handle, IntPtr.Zero, 0, 0, 900, 701,
                 SWP_NOMOVE | SWP_NOZORDER | SWP_NOACTIVATE);
             Pump(400);
-            SetWindowPos(form.Handle, IntPtr.Zero, 0, 0, 1200, 800,
+            SetWindowPos(form.Handle, IntPtr.Zero, 0, 0, 900, 700,
                 SWP_NOMOVE | SWP_NOZORDER | SWP_NOACTIVATE);
             Pump(700);
             int cw = form.ClientSize.Width;
