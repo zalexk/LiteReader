@@ -6,9 +6,15 @@ This project follows [Semantic Versioning](https://semver.org/). The format is b
 
 ## [Unreleased]
 
+## [1.2.0] - 2026-12-03
+
 ### Changed
 
 - Top-bar buttons now read pin, minimize, maximize, and close from left to right. The maximize button only toggles the window state; fullscreen stays on the context menu and `F11`.
+
+### Fixed
+
+- Leaving fullscreen from a maximized window did not restore the maximized state.
 
 ## [1.1.0] - 2026-12-03
 
@@ -57,6 +63,7 @@ The first open-source release.
 - Global hotkeys are limited by Windows UIPI while an elevated window is focused.
 - Large documents with thousands of pages need a page-size pre-scan on first open, which may take 1–3 seconds.
 
-[Unreleased]: https://github.com/zalexk/LiteReader/compare/v1.1.0...HEAD
+[Unreleased]: https://github.com/zalexk/LiteReader/compare/v1.2.0...HEAD
+[1.2.0]: https://github.com/zalexk/LiteReader/releases/tag/v1.2.0
 [1.1.0]: https://github.com/zalexk/LiteReader/releases/tag/v1.1.0
 [1.0.0]: https://github.com/zalexk/LiteReader/releases/tag/v1.0.0

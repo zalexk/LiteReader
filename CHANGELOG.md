@@ -6,9 +6,15 @@
 
 ## [Unreleased]
 
+## [1.2.0] - 2026-12-03
+
 ### 变更
 
 - 顶部条按钮顺序调整为「置顶、最小化、最大化、关闭」；最大化按钮只切换窗口状态，全屏仍通过右键菜单或 `F11` 进入。
+
+### 修复
+
+- 从最大化状态进入全屏再退出后，窗口没有恢复为最大化状态的问题。
 
 ## [1.1.0] - 2026-12-03
 
@@ -68,6 +74,7 @@
 - 全局快捷键在提权窗口前台时受 Windows UIPI 限制。
 - 数千页的大文档首次打开需要预扫描页面尺寸，可能耗时 1–3 秒。
 
-[Unreleased]: https://github.com/zalexk/LiteReader/compare/v1.1.0...HEAD
+[Unreleased]: https://github.com/zalexk/LiteReader/compare/v1.2.0...HEAD
+[1.2.0]: https://github.com/zalexk/LiteReader/releases/tag/v1.2.0
 [1.1.0]: https://github.com/zalexk/LiteReader/releases/tag/v1.1.0
 [1.0.0]: https://github.com/zalexk/LiteReader/releases/tag/v1.0.0
