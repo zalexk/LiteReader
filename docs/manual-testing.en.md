@@ -32,6 +32,7 @@ Automated tests cover rendering, text selection, startup, and memory. The intera
 
 - [ ] "Always on top" keeps the window in front, and the pin state stays in sync
 - [ ] Borderless: drag the top bar to move, drag edges to resize; double-clicking the top bar must **not** maximize (window stays as-is and remains draggable)
+- [ ] Top-bar buttons read pin, minimize, maximize, close from left to right; maximize only toggles the window state and does not enter fullscreen (use `F11` or the context menu for fullscreen)
 - [ ] Right-click → Settings → Theme switches light/dark/follow-system immediately
 - [ ] Right-click → Settings → Language: switching Simplified/Traditional/English updates the menu, home screen, about dialog, and engine errors, and swaps the font (YaHei / JhengHei / Segoe UI)
 - [ ] "Follow system" reacts when Windows changes to dark mode

@@ -149,7 +149,7 @@ src\                      應用程式原始碼（C# 5，萬用字元編譯）
   Program.cs              入口：單一實例、--dark/--light、例外處理
   MainForm.cs             視窗/繪製/版面/頂端列/捲軸/主題
   MainForm.Input.cs       命中測試、拖曳縮放、鍵鼠、選取、全域按鍵狀態
-  MainForm.Actions.cs     開啟/縮放/模式/全螢幕/置頂/截圖
+  MainForm.Actions.cs     開啟/縮放/模式/全螢幕/最大化/置頂/截圖
   MainForm.Menu.cs        右鍵選單
   MainForm.Home.cs        首頁：開啟入口 / 最近開啟 / 縮圖 / 拖放提示
   MainForm.Theme.cs       主題套用與切換

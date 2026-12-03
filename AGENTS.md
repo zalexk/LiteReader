@@ -111,7 +111,7 @@ src\                      应用源码（C# 5，全部由通配符编译）
   Program.cs              入口：单实例、--dark/--light、异常处理
   MainForm.cs             窗口/绘制/布局/顶部条/滚动条/主题
   MainForm.Input.cs       命中测试、拖拽缩放、键鼠、选区、全局按键状态
-  MainForm.Actions.cs     打开/缩放/模式/全屏/置顶/截图
+  MainForm.Actions.cs     打开/缩放/模式/全屏/最大化/置顶/截图
   MainForm.Menu.cs        右键菜单
   MainForm.Update.cs      检查 GitHub Release、运行期定时检查、关闭时提示更新
   MainForm.Home.cs        首页：打开入口 / 最近打开 / 缩略图 / 拖放提示

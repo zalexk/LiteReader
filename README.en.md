@@ -149,7 +149,7 @@ src\                      Application source (C# 5, wildcard build)
   Program.cs              Entry: single instance, --dark/--light, exception handling
   MainForm.cs             Window / painting / layout / top bar / scrollbars / theme
   MainForm.Input.cs       Hit testing, drag-resize, mouse and keyboard, selection, global key state
-  MainForm.Actions.cs     Open / zoom / mode / fullscreen / always-on-top / capture
+  MainForm.Actions.cs     Open / zoom / mode / fullscreen / maximize / always-on-top / capture
   MainForm.Menu.cs        Context menu
   MainForm.Home.cs        Home: open entry, recent files, thumbnails, drop hint
   MainForm.Theme.cs       Theme application and switching
