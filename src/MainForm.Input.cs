@@ -320,6 +320,7 @@ namespace LiteReader
             PointF point;
             if (HitPage(e.Location, out page, out point))
             {
+                _selStartPoint = e.Location;
                 BeginSelection(page, point, e.Clicks > 1);
             }
             else
@@ -378,20 +379,15 @@ namespace LiteReader
 
             if (_selecting)
             {
-                int page;
-                PointF point;
-                if (HitPage(e.Location, out page, out point))
+                // 同字符内也可能只是手抖：超过 3px 才算真正拖动，避免选单字符时被当成点击清空。
+                if (!_selectionMoved &&
+                    (Math.Abs(e.X - _selStartPoint.X) > DpiUtil.Px(3) ||
+                     Math.Abs(e.Y - _selStartPoint.Y) > DpiUtil.Px(3)))
                 {
-                    int index = CharIndexAt(page, point);
-                    if (index >= 0 && (page != _selFocusPage || index != _selFocusChar))
-                    {
-                        _selFocusPage = page;
-                        _selFocusChar = index;
-                        _selectionMoved = true;
-                        RebuildSelection();
-                        Invalidate();
-                    }
+                    _selectionMoved = true;
                 }
+                UpdateSelectionFocus(e.Location);
+                UpdateSelectionAutoScroll(e.Location);
                 return;
             }
 
@@ -414,6 +410,7 @@ namespace LiteReader
             }
             if (_selecting)
             {
+                StopSelectionAutoScroll();
                 bool moved = _selectionMoved;
                 _selecting = false;
                 Capture = false;
@@ -606,6 +603,122 @@ namespace LiteReader
             return false;
         }
 
+        /// <summary>
+        /// 拖选越过视口或落在页面留白时，把指针夹到最近的可见页上；
+        /// 这样上下拖到窗口外也能继续扩大选区，而不是停在最后一帧。
+        /// </summary>
+        private bool HitPageClamped(Point client, out int pageIndex, out PointF pagePoint)
+        {
+            pageIndex = -1;
+            pagePoint = PointF.Empty;
+            if (_engine.PageCount <= 0) return false;
+            if (HitPage(client, out pageIndex, out pagePoint)) return true;
+
+            int y = client.Y;
+            if (y < 0) y = 0;
+            int maxY = Math.Max(0, ClientSize.Height - 1);
+            if (y > maxY) y = maxY;
+
+            double zoom = _layout.Zoom > 1e-6 ? _layout.Zoom : 1.0;
+            int first = _layout.FirstVisiblePage;
+            int last = _layout.LastVisiblePage;
+            int bestPage = -1;
+            double bestScore = double.MaxValue;
+            float bestX = 0f, bestY = 0f;
+            for (int i = first; i <= last; i++)
+            {
+                RectangleF r = _layout.PageScreenRect(i);
+                if (r.Width <= 0 || r.Height <= 0) continue;
+                double dx = 0;
+                if (client.X < r.Left) dx = r.Left - client.X;
+                else if (client.X >= r.Right) dx = client.X - r.Right + 1;
+                double dy = 0;
+                if (y < r.Top) dy = r.Top - y;
+                else if (y >= r.Bottom) dy = y - r.Bottom + 1;
+                double score = dy + dx * 0.5;
+                if (score >= bestScore) continue;
+
+                SizeF size = _engine.GetPageSize(i);
+                double localX = (client.X - r.Left) / zoom;
+                double localY = (y - r.Top) / zoom;
+                if (localX < 0) localX = 0;
+                if (localX > size.Width) localX = size.Width;
+                if (localY < 0) localY = 0;
+                if (localY > size.Height) localY = size.Height;
+                bestScore = score;
+                bestPage = i;
+                bestX = (float)localX;
+                bestY = (float)localY;
+            }
+            if (bestPage < 0) return false;
+            pageIndex = bestPage;
+            pagePoint = new PointF(bestX, bestY);
+            return true;
+        }
+
+        private void UpdateSelectionFocus(Point client)
+        {
+            int page;
+            PointF point;
+            if (!HitPageClamped(client, out page, out point)) return;
+            int index = CharIndexAt(page, point);
+            if (index < 0) return;
+            if (page == _selFocusPage && index == _selFocusChar) return;
+            _selFocusPage = page;
+            _selFocusChar = index;
+            _selectionMoved = true;
+            RebuildSelection();
+            Invalidate();
+        }
+
+        private void UpdateSelectionAutoScroll(Point client)
+        {
+            if (!_selecting || _layout.SinglePage || _engine.PageCount <= 0)
+            {
+                StopSelectionAutoScroll();
+                return;
+            }
+            int edge = DpiUtil.Px(36);
+            int height = ClientSize.Height;
+            if (edge * 2 > height) edge = Math.Max(1, height / 4);
+            int direction = 0;
+            if (client.Y < edge) direction = -1;
+            else if (client.Y > height - edge) direction = 1;
+            if (direction == 0)
+            {
+                StopSelectionAutoScroll();
+                return;
+            }
+            _selScrollDir = direction;
+            if (!_selScrollTimer.Enabled) _selScrollTimer.Start();
+        }
+
+        private void StopSelectionAutoScroll()
+        {
+            _selScrollDir = 0;
+            if (_selScrollTimer != null && _selScrollTimer.Enabled) _selScrollTimer.Stop();
+        }
+
+        private void OnSelectionScrollTick(object sender, EventArgs e)
+        {
+            if (!_selecting || _layout.SinglePage || _selScrollDir == 0)
+            {
+                StopSelectionAutoScroll();
+                return;
+            }
+            double before = _layout.ScrollY;
+            _layout.ScrollY += _selScrollDir * DpiUtil.Px(16);
+            _layout.ClampScroll();
+            bool scrolled = Math.Abs(_layout.ScrollY - before) > 0.01;
+            if (scrolled)
+            {
+                _lastScrollTick = Environment.TickCount;
+                Invalidate();
+            }
+            UpdateSelectionFocus(_lastMouse);
+            if (!scrolled) StopSelectionAutoScroll();
+        }
+
         private PointF DisplayToPdf(int page, PointF displayPoint)
         {
             // PageTransform.DisplayToPage 已经输出"页面空间：未旋转、y 向上"的坐标，
@@ -647,8 +760,12 @@ namespace LiteReader
                     _selAnchorChar = start;
                     _selFocusPage = page;
                     _selFocusChar = start + count - 1;
+                    _selectionMoved = true;
+                    _selecting = false;
+                    Capture = false;
                     RebuildSelection();
                     Invalidate();
+                    if (_settings.AutoCopySelection) CopySelection();
                     return;
                 }
             }
@@ -665,6 +782,7 @@ namespace LiteReader
 
         private void ClearSelection()
         {
+            StopSelectionAutoScroll();
             if (_selAnchorPage < 0 && _selRects.Count == 0) return;
             _selAnchorPage = -1;
             _selAnchorChar = -1;

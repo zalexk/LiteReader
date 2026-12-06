@@ -12,6 +12,7 @@ On launch you land on the home screen instead of reopening the last file:
 
 - The large "Open PDF" button (`Ctrl+O`), or drop any PDF into the window.
 - Recent files (up to 6) with thumbnails generated asynchronously so startup stays fast; hover the right side of a row and click `×` to remove the entry (this deletes the record, not the file).
+- Reopening a file from Recent jumps back to the page you were on when it was closed; turn this off with Settings → Resume last reading page (on by default).
 - To reopen the last file on launch: right-click → Settings → Open last file on startup.
 
 ![Home (light)](screenshots/home-light.png)
@@ -24,8 +25,8 @@ On launch you land on the home screen instead of reopening the last file:
 | Wheel | Continuous mode: scroll vertically. Single-page mode: turn pages |
 | Shift + wheel | Scroll horizontally |
 | Ctrl + wheel | Zoom around the cursor |
-| Left drag | Select text (blue highlight) |
-| Double-click | Select a word |
+| Left drag | Select text (blue highlight); drag to the top/bottom edge to auto-scroll and keep selecting; the highlight stays after release. It is not copied by default—press `Ctrl+C`; enable Settings → Auto-copy selected text to copy on release |
+| Double-click | Select a word; with auto-copy enabled, the word is copied immediately |
 | Right-click | Open the menu |
 | Drag the top bar | Move the window (borderless mode) |
 | Drag a window edge | Resize |
@@ -126,8 +127,10 @@ Portable mode: settings live in `settings.ini` **next to the exe**; if that dire
 | GlobalScreenshot | 0 | Global Ctrl+Q capture |
 | AutoCopySelection | 0 | Auto-copy after selecting text; 0 = highlight only, press Ctrl+C to copy |
 | OpenLastOnStart | 0 | Reopen the last file on launch (0 = home screen) |
+| RestoreLastPage | 1 | Reopen at the page where the document was last closed, including Recent files and startup reopen (0 = always start on page 1) |
 | AutoCheckUpdate | 1 | Check GitHub Releases at startup and while running (0 = manual checks only) |
 | LastUpdateCheck | — | Last check time (Unix seconds), used to throttle automatic checks |
 | CacheLimitMb | 192 | Render cache limit (MB), which affects memory use |
 | LastFile | — | Last opened file |
 | Recent0 … Recent7 | — | Recent files list |
+| RecentPage0 … RecentPage7 | — | Last reading page for each Recent entry (internal; used only when RestoreLastPage=1) |

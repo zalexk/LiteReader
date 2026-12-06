@@ -1,5 +1,6 @@
 using System;
 using System.Drawing;
+using System.Runtime.InteropServices;
 using System.Windows.Forms;
 using LiteReader.App;
 
@@ -9,6 +10,12 @@ namespace LiteReader.Ui
     internal sealed class Toast : Form
     {
         private static Toast _current;
+
+        [DllImport("user32.dll")]
+        private static extern IntPtr GetForegroundWindow();
+
+        [DllImport("user32.dll")]
+        private static extern bool SetForegroundWindow(IntPtr hWnd);
 
         private readonly Timer _timer;
         private readonly string _text;
@@ -99,7 +106,28 @@ namespace LiteReader.Ui
                 {
                     if (_current == toast) _current = null;
                 };
-                toast.Show(owner);
+                // 不要用 Show(owner)：带 owner 显示时 WinForms 仍可能把焦点切到提示条，
+                // 导致用户紧接着按 Ctrl+C 时按键落到提示条而不是主窗口。
+                bool ownerHadFocus = owner != null && owner.ContainsFocus;
+                IntPtr previous = GetForegroundWindow();
+                toast.Show();
+                // 即使有 WS_EX_NOACTIVATE，WinForms 的 Show 仍可能把提示条设成前台窗口；
+                // 只要发现前台被提示条抢走，就把前台还给刚才的窗口，保证 Ctrl+C 等快捷键继续可用。
+                // 如果提示条是在别的程序前台时弹出的（例如全局截图），也不会把阅读器强行拉到前台。
+                if (GetForegroundWindow() == toast.Handle)
+                {
+                    IntPtr target = previous != IntPtr.Zero
+                        ? previous
+                        : (owner != null && !owner.IsDisposed ? owner.Handle : IntPtr.Zero);
+                    if (target != IntPtr.Zero) SetForegroundWindow(target);
+                }
+                // WS_EX_NOACTIVATE 有时只是把前台留在主窗口，键盘焦点却被提示条拿走；
+                // 此时 GetForegroundWindow 仍是主窗口，上面的判断不会触发，需要显式还焦点。
+                if (ownerHadFocus && owner != null && !owner.IsDisposed && !owner.ContainsFocus)
+                {
+                    if (GetForegroundWindow() != owner.Handle) SetForegroundWindow(owner.Handle);
+                    owner.Focus();
+                }
             }
             catch (Exception)
             {

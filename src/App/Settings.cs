@@ -27,6 +27,8 @@ namespace LiteReader.App
         public bool FollowPageAspect = true;
         public bool LockAspect = true;
         public bool OpenLastOnStart;
+        /// <summary>打开文件时跳到上次关闭时的页码；默认开启，可在右键菜单关闭。</summary>
+        public bool RestoreLastPage = true;
         /// <summary>启动时检查 GitHub Release；默认开启，可在右键菜单关闭。</summary>
         public bool AutoCheckUpdate = true;
         /// <summary>上次检查更新时间（Unix 秒）；用于把自动检查限制为每天最多一次。</summary>
@@ -35,6 +37,9 @@ namespace LiteReader.App
         public string LastFile = "";
         public bool FirstRun;
         public List<string> Recent = new List<string>();
+        // 页码记忆只覆盖“最近打开”里的文件，按路径存最近一次关闭时的页码（0 表示无记录）。
+        private readonly Dictionary<string, int> _pageByPath = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
+        private readonly Dictionary<int, int> _loadedPageByIndex = new Dictionary<int, int>();
 
         private static string _path;
 
@@ -87,6 +92,13 @@ namespace LiteReader.App
                     string value = line.Substring(eq + 1).Trim();
                     s.Apply(key, value);
                 }
+                // RecentPageN 必须等 Recent 列表读完后才能按索引还原成路径。
+                for (int i = 0; i < s.Recent.Count; i++)
+                {
+                    int page;
+                    if (s._loadedPageByIndex.TryGetValue(i, out page) && page > 0)
+                        s._pageByPath[s.Recent[i]] = page;
+                }
             }
             catch (Exception)
             {
@@ -117,12 +129,20 @@ namespace LiteReader.App
                 case "FollowPageAspect": FollowPageAspect = Bool(value, FollowPageAspect); break;
                 case "LockAspect": LockAspect = Bool(value, LockAspect); break;
                 case "OpenLastOnStart": OpenLastOnStart = Bool(value, OpenLastOnStart); break;
+                case "RestoreLastPage": RestoreLastPage = Bool(value, RestoreLastPage); break;
                 case "AutoCheckUpdate": AutoCheckUpdate = Bool(value, AutoCheckUpdate); break;
                 case "LastUpdateCheck": LastUpdateCheckUtc = Long(value, LastUpdateCheckUtc); break;
                 case "CacheLimitMb": CacheLimitMb = Math.Max(32, Math.Min(2048, Int(value, CacheLimitMb))); break;
                 case "LastFile": LastFile = value; break;
                 default:
-                    if (key.StartsWith("Recent"))
+                    if (key.StartsWith("RecentPage"))
+                    {
+                        int index;
+                        if (int.TryParse(key.Substring("RecentPage".Length), NumberStyles.Integer,
+                                CultureInfo.InvariantCulture, out index) && index >= 0 && index < 8)
+                            _loadedPageByIndex[index] = Int(value, 0);
+                    }
+                    else if (key.StartsWith("Recent"))
                     {
                         if (Recent.Count < 8 && value.Length > 0) Recent.Add(value);
                     }
@@ -172,6 +192,7 @@ namespace LiteReader.App
                 sb.AppendLine("FollowPageAspect=" + One(FollowPageAspect));
                 sb.AppendLine("LockAspect=" + One(LockAspect));
                 sb.AppendLine("OpenLastOnStart=" + One(OpenLastOnStart));
+                sb.AppendLine("RestoreLastPage=" + One(RestoreLastPage));
                 sb.AppendLine("AutoCheckUpdate=" + One(AutoCheckUpdate));
                 sb.AppendLine("LastUpdateCheck=" + LastUpdateCheckUtc.ToString(CultureInfo.InvariantCulture));
                 sb.AppendLine("CacheLimitMb=" + CacheLimitMb.ToString(CultureInfo.InvariantCulture));
@@ -179,6 +200,11 @@ namespace LiteReader.App
                 for (int i = 0; i < Recent.Count && i < 8; i++)
                 {
                     sb.AppendLine("Recent" + i + "=" + Recent[i]);
+                }
+                // 页码与 RecentN 按同一索引成对保存；Recent 一旦移除，对应页码也不再写盘。
+                for (int i = 0; i < Recent.Count && i < 8; i++)
+                {
+                    sb.AppendLine("RecentPage" + i + "=" + GetPage(Recent[i]).ToString(CultureInfo.InvariantCulture));
                 }
 
                 string path = FilePath;
@@ -213,6 +239,27 @@ namespace LiteReader.App
             Recent.Insert(0, path);
             while (Recent.Count > 8) Recent.RemoveAt(Recent.Count - 1);
             LastFile = path;
+        }
+
+        /// <summary>返回该文件上次关闭时的页码（0 基）；没有记录时返回 0。</summary>
+        public int GetPage(string path)
+        {
+            if (string.IsNullOrEmpty(path)) return 0;
+            int page;
+            if (_pageByPath.TryGetValue(path, out page) && page > 0) return page;
+            return 0;
+        }
+
+        /// <summary>记录文件页码；页码 0 不需要记忆，直接删除旧记录。</summary>
+        public void SetPage(string path, int page)
+        {
+            if (string.IsNullOrEmpty(path)) return;
+            if (page <= 0)
+            {
+                _pageByPath.Remove(path);
+                return;
+            }
+            _pageByPath[path] = page;
         }
 
         private static int Int(string s, int fallback)

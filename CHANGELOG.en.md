@@ -6,6 +6,19 @@ This project follows [Semantic Versioning](https://semver.org/). The format is b
 
 ## [Unreleased]
 
+## [1.3.0] - 2026-12-06
+
+### Added
+
+- Recent files now remember the page where each document was closed, and reopening one (including the startup "open last file" path) returns to that page. Disable it with Settings → Resume last reading page.
+
+### Fixed
+
+- Dragging a text selection to the top or bottom edge did not scroll, so selecting beyond the viewport was impossible; the view now auto-scrolls and keeps extending the selection.
+- With "Auto-copy selected text" enabled, double-clicking a word did not write it to the clipboard; it now copies immediately.
+- Dragging within a single character was treated as a click and cleared the selection; single-character selections now survive mouse-up.
+- The copy toast took foreground focus away from the main window, so `Ctrl+C` and arrow keys immediately afterwards did nothing; the toast no longer steals focus.
+
 ## [1.2.0] - 2026-12-03
 
 ### Changed
@@ -63,7 +76,8 @@ The first open-source release.
 - Global hotkeys are limited by Windows UIPI while an elevated window is focused.
 - Large documents with thousands of pages need a page-size pre-scan on first open, which may take 1–3 seconds.
 
-[Unreleased]: https://github.com/zalexk/LiteReader/compare/v1.2.0...HEAD
+[Unreleased]: https://github.com/zalexk/LiteReader/compare/v1.3.0...HEAD
+[1.3.0]: https://github.com/zalexk/LiteReader/releases/tag/v1.3.0
 [1.2.0]: https://github.com/zalexk/LiteReader/releases/tag/v1.2.0
 [1.1.0]: https://github.com/zalexk/LiteReader/releases/tag/v1.1.0
 [1.0.0]: https://github.com/zalexk/LiteReader/releases/tag/v1.0.0

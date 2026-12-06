@@ -186,6 +186,8 @@ namespace LiteReader
 
             settings.DropDownItems.Add(CheckItem(UiStrings.S(UiString.OpenLastOnStart), _settings.OpenLastOnStart,
                 delegate { ToggleOpenLastOnStart(); }));
+            settings.DropDownItems.Add(CheckItem(UiStrings.S(UiString.MenuRestoreLastPage), _settings.RestoreLastPage,
+                delegate { ToggleRestoreLastPage(); }));
             settings.DropDownItems.Add(CheckItem(UiStrings.S(UiString.MenuAutoCopy), _settings.AutoCopySelection,
                 delegate { ToggleAutoCopySelection(); }));
             settings.DropDownItems.Add(new ToolStripSeparator());

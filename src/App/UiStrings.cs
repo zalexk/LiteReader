@@ -94,6 +94,9 @@ namespace LiteReader.App
         ThemeDark,
         OpenLastOnStart,
         ShowHomeOnStart,
+        MenuRestoreLastPage,
+        RestoreLastPageOn,
+        RestoreLastPageOff,
         MenuAutoCopy,
         MenuCopy,
         MenuScreenshot,
@@ -275,6 +278,11 @@ namespace LiteReader.App
             Add(UiString.ThemeDark, "暗黑模式", "深色模式", "Dark");
             Add(UiString.OpenLastOnStart, "启动时自动打开上次的文件", "啟動時自動開啟上次的檔案", "Open the last file on startup");
             Add(UiString.ShowHomeOnStart, "启动时显示首页", "啟動時顯示首頁", "Show home on startup");
+            Add(UiString.MenuRestoreLastPage, "打开时回到上次阅读页", "開啟時回到上次閱讀頁", "Resume last reading page");
+            Add(UiString.RestoreLastPageOn, "打开文件时回到上次阅读页：开",
+                "開啟檔案時回到上次閱讀頁：開", "Resume last reading page: on");
+            Add(UiString.RestoreLastPageOff, "打开文件时回到上次阅读页：关",
+                "開啟檔案時回到上次閱讀頁：關", "Resume last reading page: off");
             Add(UiString.MenuAutoCopy, "选中文字后自动复制", "選取文字後自動複製", "Auto-copy selected text");
             Add(UiString.MenuCopy, "复制选区    Ctrl+C", "複製選取區    Ctrl+C", "Copy selection    Ctrl+C");
             Add(UiString.MenuScreenshot, "截图（页面区域）    Ctrl+Q", "截圖（頁面區域）    Ctrl+Q", "Screenshot (page area)    Ctrl+Q");

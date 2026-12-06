@@ -6,6 +6,19 @@
 
 ## [Unreleased]
 
+## [1.3.0] - 2026-12-06
+
+### 新增
+
+- 「最近打开」会记住每份文件关闭时的页码，再次打开（含启动时自动打开上次文件）自动回到那一页；可在「设置 → 打开时回到上次阅读页」关闭。
+
+### 修复
+
+- 划线选择拖到窗口上下边缘时不会自动滚动，无法跨屏连续选择；现在会随拖动自动滚动并持续扩展选区。
+- 开启「选中文字后自动复制」时，双击选词不会写入剪贴板；现在双击即复制该词。
+- 在同一字符内拖动会被当成点击而清空选区；现在可以稳定选中单个字符。
+- 复制提示条会把前台焦点从主窗口抢走，导致紧接着按 `Ctrl+C`、方向键等没有反应；现在提示条不再抢焦点。
+
 ## [1.2.0] - 2026-12-03
 
 ### 变更
@@ -74,7 +87,8 @@
 - 全局快捷键在提权窗口前台时受 Windows UIPI 限制。
 - 数千页的大文档首次打开需要预扫描页面尺寸，可能耗时 1–3 秒。
 
-[Unreleased]: https://github.com/zalexk/LiteReader/compare/v1.2.0...HEAD
+[Unreleased]: https://github.com/zalexk/LiteReader/compare/v1.3.0...HEAD
+[1.3.0]: https://github.com/zalexk/LiteReader/releases/tag/v1.3.0
 [1.2.0]: https://github.com/zalexk/LiteReader/releases/tag/v1.2.0
 [1.1.0]: https://github.com/zalexk/LiteReader/releases/tag/v1.1.0
 [1.0.0]: https://github.com/zalexk/LiteReader/releases/tag/v1.0.0

@@ -35,8 +35,11 @@ namespace LiteReaderTests
             Application.SetCompatibleTextRenderingDefault(false);
 
             TestNormal(normal);
+            TestSelectionExtras(normal);
+            TestToastFocus(normal);
             TestAspectResize(normal);
             TestRotated(rotated);
+            TestPageMemory(normal);
 
             Console.WriteLine(_failures == 0 ? "ALL PASS" : "FAILURES=" + _failures);
             return _failures == 0 ? 0 : 1;
@@ -81,6 +84,213 @@ namespace LiteReaderTests
             }
             finally
             {
+                form.Close();
+                Pump(150);
+                form.Dispose();
+            }
+        }
+
+        private static void TestSelectionExtras(string pdf)
+        {
+            MainForm form = new MainForm(pdf, null);
+            form.Show();
+            Pump(500);
+            object settings = Field(form, "_settings");
+            FieldInfo autoCopy = settings.GetType().GetField("AutoCopySelection", BindingFlags.Instance | BindingFlags.Public);
+            bool oldAutoCopy = (bool)autoCopy.GetValue(settings);
+            try
+            {
+                Invoke(form, "GoToPage", 0);
+                Pump(250);
+                autoCopy.SetValue(settings, false);
+
+                object engine = Field(form, "_engine");
+                Type engineType = engine.GetType();
+                int count = (int)engineType.GetMethod("GetCharCount").Invoke(engine, new object[] { 0 });
+                object layout = Field(form, "_layout");
+                Type layoutType = layout.GetType();
+                double zoom = (double)layoutType.GetField("Zoom", BindingFlags.Instance | BindingFlags.Public).GetValue(layout);
+                RectangleF screen = (RectangleF)layoutType.GetMethod("PageScreenRect").Invoke(layout, new object[] { 0 });
+
+                // 找一个足够宽的字符，保证在同一字符内移动也能超过 3px 拖拽阈值。
+                int testChar = -1;
+                RectangleF testBox = RectangleF.Empty;
+                for (int i = 0; i < count; i++)
+                {
+                    object boxObj = engineType.GetMethod("GetCharBox").Invoke(engine, new object[] { 0, i });
+                    if (boxObj == null) continue;
+                    RectangleF box = (RectangleF)boxObj;
+                    if (box.Width * zoom * 0.5 > DpiUtil.Px(4) + 2)
+                    {
+                        testChar = i;
+                        testBox = box;
+                        break;
+                    }
+                }
+                Check(testChar >= 0, "drag: found a wide enough character");
+                if (testChar >= 0)
+                {
+                    RectangleF display = (RectangleF)Invoke(form, "PdfRectToDisplay", 0, testBox);
+                    int cx = (int)Math.Round(screen.Left + (display.Left + display.Width * 0.5) * zoom);
+                    int cy = (int)Math.Round(screen.Top + (display.Top + display.Height * 0.5) * zoom);
+                    int dx = (int)Math.Round(display.Width * zoom * 0.25);
+                    int x1 = cx - dx;
+                    int x2 = cx + dx;
+
+                    try { Clipboard.Clear(); }
+                    catch (Exception) { }
+                    Invoke(form, "OnMouseDown", new MouseEventArgs(MouseButtons.Left, 1, x1, cy, 0));
+                    Check((bool)Field(form, "_selecting"), "drag: selection started");
+                    Invoke(form, "OnMouseMove", new MouseEventArgs(MouseButtons.Left, 0, x2, cy, 0));
+                    Check((bool)Field(form, "_selectionMoved"), "drag: same-character move counts as drag");
+                    Invoke(form, "OnMouseUp", new MouseEventArgs(MouseButtons.Left, 1, x2, cy, 0));
+                    IList rects = (IList)Field(form, "_selRects");
+                    Check(rects.Count > 0, "drag: single-character selection survives mouse up");
+
+                    bool dragCopied = false;
+                    try { dragCopied = Clipboard.ContainsText(); }
+                    catch (Exception) { }
+                    Check(!dragCopied, "drag: auto-copy off left clipboard empty");
+
+                    // Ctrl+C 必须能复制当前选区（不经过右键菜单）。
+                    try { Clipboard.Clear(); }
+                    catch (Exception) { }
+                    Message msg = new Message();
+                    object[] cmdArgs = new object[] { msg, Keys.Control | Keys.C };
+                    bool handled = (bool)typeof(MainForm).GetMethod("ProcessCmdKey",
+                        BindingFlags.Instance | BindingFlags.NonPublic).Invoke(form, cmdArgs);
+                    string ctrlClip = "";
+                    try { ctrlClip = Clipboard.GetText(); }
+                    catch (Exception) { }
+                    string selectedText = (string)Invoke(form, "GetSelectionText");
+                    Check(handled && ctrlClip.Length > 0 && ctrlClip == selectedText,
+                        "ctrl+c: handled=" + handled + " copied='" + ctrlClip + "' selected='" + selectedText + "'");
+
+                    // 拖到窗口下边缘：应启动自动滚动，滚动期间选区继续扩展。
+                    Invoke(form, "GoToPage", 0);
+                    Pump(150);
+                    Invoke(form, "OnMouseDown", new MouseEventArgs(MouseButtons.Left, 1, x1, cy, 0));
+                    Invoke(form, "OnMouseMove", new MouseEventArgs(MouseButtons.Left, 0, form.ClientSize.Width / 2, form.ClientSize.Height - 2, 0));
+                    Check((int)Field(form, "_selScrollDir") == 1, "auto-scroll: direction down");
+                    double before = (double)layoutType.GetField("ScrollY", BindingFlags.Instance | BindingFlags.Public).GetValue(layout);
+                    Pump(600);
+                    double after = (double)layoutType.GetField("ScrollY", BindingFlags.Instance | BindingFlags.Public).GetValue(layout);
+                    Check(after > before + DpiUtil.Px(8), "auto-scroll: scrolled " + Math.Round(after - before) + "px");
+                    IList expanded = (IList)Field(form, "_selRects");
+                    Check(expanded.Count > 0, "auto-scroll: selection still present");
+                    Invoke(form, "OnMouseUp", new MouseEventArgs(MouseButtons.Left, 1, form.ClientSize.Width / 2, form.ClientSize.Height - 2, 0));
+                    Check((int)Field(form, "_selScrollDir") == 0, "auto-scroll: stopped on mouse up");
+                }
+
+                // 双击选词：开启自动复制后应立即写入剪贴板。
+                int charCount = (int)engineType.GetMethod("GetCharCount").Invoke(engine, new object[] { 0 });
+                string pageText = (string)engineType.GetMethod("GetText").Invoke(engine, new object[] { 0, 0, charCount });
+                int wordIndex = pageText == null ? -1 : pageText.IndexOf("slide", StringComparison.Ordinal);
+                Check(wordIndex >= 0, "double-click: found word 'slide'");
+                if (wordIndex >= 0)
+                {
+                    object boxObj = engineType.GetMethod("GetCharBox").Invoke(engine, new object[] { 0, wordIndex });
+                    RectangleF box = (RectangleF)boxObj;
+                    RectangleF display = (RectangleF)Invoke(form, "PdfRectToDisplay", 0, box);
+                    PointF center = new PointF(display.Left + display.Width / 2f, display.Top + display.Height / 2f);
+                    try { Clipboard.Clear(); }
+                    catch (Exception) { }
+                    autoCopy.SetValue(settings, true);
+                    Invoke(form, "BeginSelection", 0, center, true);
+                    string selected = (string)Invoke(form, "GetSelectionText");
+                    Check(selected.Length > 0 && selected.Contains("slide"), "double-click: selected word='" + selected + "'");
+                    Pump(150);
+                    string clip = "";
+                    try { clip = Clipboard.GetText(); }
+                    catch (Exception) { }
+                    Check(clip.Contains("slide"), "double-click: auto-copy wrote clipboard='" + clip + "'");
+                }
+                Invoke(form, "ClearSelection");
+            }
+            finally
+            {
+                autoCopy.SetValue(settings, oldAutoCopy);
+                form.Close();
+                Pump(150);
+                form.Dispose();
+            }
+        }
+
+        private static void TestToastFocus(string pdf)
+        {
+            MainForm form = new MainForm(pdf, null);
+            form.Show();
+            form.Activate();
+            Pump(400);
+            try
+            {
+                // 本机已有其它前台窗口时（例如用户正开着阅读器），测试进程不允许抢前台，
+                // 此时无法验证“提示条不抢焦点”，跳过而不是误报失败。
+                if (!form.ContainsFocus)
+                {
+                    Console.WriteLine("SKIP toast: main window could not take focus (another foreground window)");
+                    return;
+                }
+                Type toastType = typeof(MainForm).Assembly.GetType("LiteReader.Ui.Toast");
+                if (toastType == null) throw new Exception("Toast type not found");
+                MethodInfo show = toastType.GetMethod("ShowTip", BindingFlags.Public | BindingFlags.Static);
+                if (show == null) throw new Exception("Toast.ShowTip not found");
+                show.Invoke(null, new object[] { form, "toast focus" });
+                Pump(250);
+                Check(form.ContainsFocus, "toast: focus stays on main window");
+            }
+            catch (Exception ex)
+            {
+                Check(false, "toast focus: " + ex.Message);
+            }
+            finally
+            {
+                form.Close();
+                Pump(150);
+                form.Dispose();
+            }
+        }
+
+        private static void TestPageMemory(string pdf)
+        {
+            MainForm form = new MainForm(pdf, null);
+            form.Show();
+            Pump(500);
+            object settings = Field(form, "_settings");
+            Type settingsType = settings.GetType();
+            FieldInfo restore = settingsType.GetField("RestoreLastPage", BindingFlags.Instance | BindingFlags.Public);
+            MethodInfo setPage = settingsType.GetMethod("SetPage");
+            bool oldRestore = (bool)restore.GetValue(settings);
+            try
+            {
+                // 先关文档，避免 OpenDocument 开头的“记住当前页”覆盖测试值。
+                Invoke(form, "CloseDocument");
+                Pump(100);
+                setPage.Invoke(settings, new object[] { pdf, 2 });
+                restore.SetValue(settings, true);
+                form.OpenDocument(pdf);
+                Pump(500);
+                int current = (int)Invoke(form, "CurrentPageIndex");
+                Check(current == 2, "page memory: reopened at page index " + current);
+
+                Invoke(form, "CloseDocument");
+                Pump(100);
+                Settings loaded = Settings.Load();
+                Check(loaded.GetPage(pdf) == 2, "page memory: persisted page=" + loaded.GetPage(pdf));
+
+                setPage.Invoke(settings, new object[] { pdf, 2 });
+                restore.SetValue(settings, false);
+                form.OpenDocument(pdf);
+                Pump(400);
+                current = (int)Invoke(form, "CurrentPageIndex");
+                Check(current == 0, "page memory: disabled still starts at page 0 (index=" + current + ")");
+            }
+            finally
+            {
+                restore.SetValue(settings, oldRestore);
+                Invoke(form, "CloseDocument");
+                setPage.Invoke(settings, new object[] { pdf, 0 });
+                settingsType.GetMethod("Save").Invoke(settings, null);
                 form.Close();
                 Pump(150);
                 form.Dispose();

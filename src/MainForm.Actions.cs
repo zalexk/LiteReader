@@ -36,6 +36,7 @@ namespace LiteReader
                 Toast.ShowTip(this, UiStrings.F(UiString.FileNotFound, path));
                 return;
             }
+            RememberCurrentPage();
 
             string password = null;
             bool opened = false;
@@ -88,6 +89,13 @@ namespace LiteReader
                 return;
             }
 
+            int restorePage = 0;
+            if (_settings.RestoreLastPage)
+            {
+                restorePage = _settings.GetPage(path);
+                if (restorePage < 0 || restorePage >= _engine.PageCount) restorePage = 0;
+            }
+
             _docPath = path;
             _settings.AddRecent(path);
             _settings.Save();   // 立即落盘：即使随后异常退出，最近列表也不会丢
@@ -98,12 +106,14 @@ namespace LiteReader
             _layout.PageCount = _engine.PageCount;
             _layout.ScrollX = 0;
             _layout.ScrollY = 0;
-            _layout.SingleIndex = 0;
+            _layout.SingleIndex = restorePage;
             _lastBucket = int.MinValue;
             UpdateLayout();
             UpdateTitle();
             ApplyDocumentAspect();
             if (_layout.SinglePage) ApplyPageAspect();
+            // 窗口可能在 ApplyDocumentAspect / ApplyPageAspect 中改变尺寸，页码定位放在最后。
+            if (restorePage > 0 && !_layout.SinglePage) _layout.ScrollToPage(restorePage);
             Invalidate();
             if (_settings.GlobalScreenshot) ApplyScreenshotHotkey(true, true);
             Diag.Log(string.Format("open '{0}' pages={1} size0={2:F1}x{3:F1} mode={4}",
@@ -111,9 +121,17 @@ namespace LiteReader
                 _settings.SinglePageMode ? "single" : "cont"));
         }
 
+        /// <summary>把当前文档的阅读页码记到 settings.ini；只记“最近打开”范围内的文件。</summary>
+        private void RememberCurrentPage()
+        {
+            if (_engine == null || _engine.PageCount <= 0 || string.IsNullOrEmpty(_docPath)) return;
+            _settings.SetPage(_docPath, CurrentPageIndex());
+        }
+
         private void CloseDocument()
         {
             if (_engine.PageCount <= 0) return;
+            RememberCurrentPage();
             _engine.CloseDocument();
             _docPath = "";
             _settings.LastFile = "";   // 用户主动关闭后，下次启动不再自动打开

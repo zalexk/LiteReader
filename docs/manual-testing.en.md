@@ -9,6 +9,7 @@ Automated tests cover rendering, text selection, startup, and memory. The intera
 - [ ] Double-clicking the exe shows the home screen instead of opening the last file directly
 - [ ] "Open PDF" or dropping a PDF into the window opens it
 - [ ] Recent files show thumbnails; hovering and clicking `×` removes an entry (without deleting the file)
+- [ ] Reopening a recent file returns to its last closed page; with Settings → Resume last reading page off, it starts on page 1
 - [ ] Right-click → Settings → Open last file on startup, then restart: the last file opens directly
 - [ ] Launching the exe again with another PDF forwards the file to the existing window
 
@@ -24,7 +25,10 @@ Automated tests cover rendering, text selection, startup, and memory. The intera
 ## Text Selection
 
 - [ ] Dragging shows a blue highlight, and `Ctrl+C` pastes the correct text
-- [ ] Double-clicking selects one word
+- [ ] Right after the copy toast appears, another `Ctrl+C` or an arrow key still acts on the reader (the toast does not steal focus)
+- [ ] Dragging to the top/bottom edge auto-scrolls and keeps extending the selection; single-page mode does not auto-scroll
+- [ ] Double-clicking selects one word; with auto-copy on, it reaches the clipboard immediately
+- [ ] A small drag within one character survives mouse-up as a single-character selection
 - [ ] On pages rotated 90°/180°/270°, the selection still lines up with the text
 - [ ] Dragging a selection across pages does not crash
 

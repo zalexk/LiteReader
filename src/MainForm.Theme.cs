@@ -40,5 +40,12 @@ namespace LiteReader
             _settings.Save();
             Toast.ShowTip(this, UiStrings.S(_settings.OpenLastOnStart ? UiString.OpenLastOnStart : UiString.ShowHomeOnStart));
         }
+
+        private void ToggleRestoreLastPage()
+        {
+            _settings.RestoreLastPage = !_settings.RestoreLastPage;
+            _settings.Save();
+            Toast.ShowTip(this, UiStrings.S(_settings.RestoreLastPage ? UiString.RestoreLastPageOn : UiString.RestoreLastPageOff));
+        }
     }
 }

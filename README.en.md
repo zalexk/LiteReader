@@ -12,6 +12,7 @@ A lightweight, portable, borderless, always-on-top PDF reader for Windows 10/11 
 - **Single file**: `LiteReader.exe` is about 3.5 MB and embeds the PDF engine (PDFium). Copy it anywhere; it does not write to the registry and needs no installation.
 - **Lightweight**: about 60–85 MB resident memory for a typical document, with first paint in about 0.3–0.5 s (measured at 175% DPI on a 2560×1600 display).
 - **Two modes**: continuous scrolling, or presentation mode that shows one page at a time while the window matches the page aspect ratio.
+- **Reading memory**: reopening a file from Recent returns to the page where you last closed it (can be turned off in Settings).
 - **Global capture for AI**: with the global shortcut enabled, press `Ctrl+Q` while any app is in front to copy the current page area, then paste it into an AI chat or notes.
 - **Update checks**: checks GitHub Releases on startup and while running (can be turned off from the context menu). If a new version is found, closing the window offers to download it. A manual "Check for updates…" is also available.
 
@@ -51,7 +52,7 @@ Text selection:
 ## Features
 
 - **Reading**: continuous scrolling and single-page/presentation modes; fit width, fit page, actual size, and cursor-centered zoom.
-- **Text**: drag to highlight, double-click to select a word, `Ctrl+C` to copy; supports 0°/90°/180°/270° rotated pages.
+- **Text**: drag to highlight (auto-scrolls when you drag to the top/bottom edge), double-click to select a word, `Ctrl+C` to copy; supports 0°/90°/180°/270° rotated pages.
 - **Capture**: `Ctrl+Q` copies the visible page area to the clipboard (no top bar, background, or scrollbars); with the global shortcut enabled, it works from any app, handy for pasting into an AI chat while studying or working.
 
 ## Quick start

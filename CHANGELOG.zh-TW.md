@@ -6,6 +6,19 @@
 
 ## [Unreleased]
 
+## [1.3.0] - 2026-12-06
+
+### 新增
+
+- 「最近開啟」會記住每份檔案關閉時的頁碼，再次開啟（含啟動時自動開啟上次檔案）自動回到那一頁；可在「設定 → 開啟時回到上次閱讀頁」關閉。
+
+### 修正
+
+- 劃線選取拖到視窗上下邊緣時不會自動捲動，無法跨畫面連續選取；現在會隨拖曳自動捲動並持續擴展選取範圍。
+- 開啟「選取文字後自動複製」時，雙擊選字不會寫入剪貼簿；現在雙擊即複製該詞。
+- 在同一字元內拖曳會被當成點擊而清空選取範圍；現在可以穩定選取單一字元。
+- 複製提示條會把前景焦點從主視窗搶走，導致緊接著按 `Ctrl+C`、方向鍵等沒有反應；現在提示條不再搶焦點。
+
 ## [1.2.0] - 2026-12-03
 
 ### 變更
@@ -63,7 +76,8 @@
 - 全域快速鍵在提高權限的視窗前景時受 Windows UIPI 限制。
 - 數千頁的大型文件首次開啟需要預掃頁面尺寸，可能耗時 1–3 秒。
 
-[Unreleased]: https://github.com/zalexk/LiteReader/compare/v1.2.0...HEAD
+[Unreleased]: https://github.com/zalexk/LiteReader/compare/v1.3.0...HEAD
+[1.3.0]: https://github.com/zalexk/LiteReader/releases/tag/v1.3.0
 [1.2.0]: https://github.com/zalexk/LiteReader/releases/tag/v1.2.0
 [1.1.0]: https://github.com/zalexk/LiteReader/releases/tag/v1.1.0
 [1.0.0]: https://github.com/zalexk/LiteReader/releases/tag/v1.0.0

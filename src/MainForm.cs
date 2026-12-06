@@ -96,6 +96,7 @@ namespace LiteReader
         private readonly List<SelectionPiece> _selRects = new List<SelectionPiece>();
         private readonly Timer _chromeTimer;
         private readonly Timer _resizeTimer;
+        private readonly Timer _selScrollTimer;
 
         private string _docPath = "";
         private float _scale = 1f;
@@ -126,6 +127,8 @@ namespace LiteReader
         private double _scrollDragStartValue;
         private bool _selecting;
         private bool _selectionMoved;
+        private Point _selStartPoint;
+        private int _selScrollDir;
         private int _selAnchorPage = -1;
         private int _selAnchorChar = -1;
         private int _selFocusPage = -1;
@@ -183,6 +186,10 @@ namespace LiteReader
             _resizeTimer = new Timer();
             _resizeTimer.Interval = 150;
             _resizeTimer.Tick += OnResizeTimerTick;
+
+            _selScrollTimer = new Timer();
+            _selScrollTimer.Interval = 30;
+            _selScrollTimer.Tick += OnSelectionScrollTick;
 
             _layout.Dpi = _scale;
             _layout.SinglePage = _settings.SinglePageMode;
@@ -270,6 +277,7 @@ namespace LiteReader
                 _settings.Height = b.Height;
             }
             if (!string.IsNullOrEmpty(_docPath)) _settings.LastFile = _docPath;
+            RememberCurrentPage();
         }
 
         // ---------------- 尺寸/布局 ----------------
@@ -470,6 +478,14 @@ namespace LiteReader
 
         protected override void OnDeactivate(EventArgs e)
         {
+            // 拖动中切走（Alt+Tab 等）时可能收不到 MouseUp，停掉自动滚动，
+            // 避免窗口在后台继续滚动、把选区扩到整篇文档。
+            if (_selecting)
+            {
+                _selecting = false;
+                Capture = false;
+                StopSelectionAutoScroll();
+            }
             base.OnDeactivate(e);
         }
 
@@ -498,6 +514,7 @@ namespace LiteReader
                 if (_globalKeys != null) _globalKeys.Dispose();
                 if (_chromeTimer != null) _chromeTimer.Dispose();
                 if (_resizeTimer != null) _resizeTimer.Dispose();
+                if (_selScrollTimer != null) _selScrollTimer.Dispose();
                 StopUpdateCheckTimer();
                 DisposeContextMenu();
                 DisposeHomeFonts();
