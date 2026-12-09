@@ -73,14 +73,14 @@ namespace LiteReader.Ui
             _rows = new Row[]
             {
                 new Row(UiStrings.S(UiString.AboutKeyRightClick), UiStrings.S(UiString.AboutDescMenu)),
-                new Row("Ctrl+O", UiStrings.S(UiString.OpenPdf)),
-                new Row("M", UiStrings.S(UiString.AboutDescToggleMode)),
-                new Row("↑ / ↓", UiStrings.S(UiString.AboutDescPaging)),
-                new Row("Ctrl+Q", UiStrings.S(UiString.AboutDescScreenshot)),
+                new Row(UiStrings.S(UiString.AboutKeyOpen), UiStrings.S(UiString.OpenPdf)),
+                new Row(UiStrings.S(UiString.AboutKeyMode), UiStrings.S(UiString.AboutDescToggleMode)),
+                new Row(UiStrings.S(UiString.AboutKeyPaging), UiStrings.S(UiString.AboutDescPaging)),
+                new Row(UiStrings.S(UiString.AboutKeyScreenshot), UiStrings.S(UiString.AboutDescScreenshot)),
                 new Row(UiStrings.S(UiString.AboutKeyDoubleClick), UiStrings.S(UiString.AboutDescSelectWord)),
                 new Row(UiStrings.S(UiString.AboutKeyCtrlWheel), UiStrings.S(UiString.Zoom)),
-                new Row("F11", UiStrings.S(UiString.Fullscreen)),
-                new Row("Esc", UiStrings.S(UiString.ExitFullscreen)),
+                new Row(UiStrings.S(UiString.AboutKeyFullscreen), UiStrings.S(UiString.Fullscreen)),
+                new Row(UiStrings.S(UiString.AboutKeyEscape), UiStrings.S(UiString.ExitFullscreen)),
                 new Row(UiStrings.S(UiString.AboutKeyTopStrip), UiStrings.S(UiString.AboutDescDragWindow))
             };
 
@@ -185,6 +185,7 @@ namespace LiteReader.Ui
             Controls.Add(ok);
             AcceptButton = ok;
             CancelButton = ok;
+            ok.DialogResult = DialogResult.OK;
         }
 
         protected override void OnPaint(PaintEventArgs e)

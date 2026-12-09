@@ -121,7 +121,7 @@
 | Language | auto | 介面語言：auto = 跟隨系統，zh-cn = 簡體中文，zh-tw = 繁體中文，en = English |
 | SinglePageMode | 0 | 啟動時進入單頁/簡報模式 |
 | ZoomMode | 0 | 0=適合寬度，1=適合頁面，2=自訂 |
-| CustomZoom | 1.0 | 自訂縮放（1.0 = 100%，相對 96 DPI） |
+| CustomZoom | 1.0 | 自訂縮放（1.0 = 100%，相對 96 DPI；超出 0.1–8.0 會被收斂） |
 | FollowPageAspect | 1 | 簡報模式自動依頁面比例調整視窗 |
 | LockAspect | 1 | 鎖定視窗比例：僅單頁簡報模式拖曳縮放時保持頁面寬高比（連續捲動一律自由縮放；0 = 完全自由） |
 | GlobalScreenshot | 0 | 全域 Ctrl+Q 截圖 |

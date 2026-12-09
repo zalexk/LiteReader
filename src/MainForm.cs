@@ -70,6 +70,12 @@ namespace LiteReader
             get { return Dark ? Color.FromArgb(96, 164, 255) : Color.FromArgb(26, 110, 210); }
         }
 
+        /// <summary>顶部条图标按钮的悬停底色；深色/浅色主题各一套，不能写死深色。</summary>
+        private Color IconHoverColor
+        {
+            get { return Dark ? Color.FromArgb(46, 46, 50) : Color.FromArgb(226, 226, 232); }
+        }
+
         private Color SelectionColor
         {
             get { return Dark ? Color.FromArgb(92, 52, 120, 210) : Color.FromArgb(86, 64, 150, 240); }
@@ -282,11 +288,6 @@ namespace LiteReader
 
         // ---------------- 尺寸/布局 ----------------
 
-        private int ScrollbarWidth
-        {
-            get { return 0; }   // 滚动条改为悬浮绘制，不再占用页面宽度
-        }
-
         private int StripHeight
         {
             get { return _settings.Borderless ? DpiUtil.Px(26) : 0; }
@@ -315,7 +316,7 @@ namespace LiteReader
         {
             if (_engine == null || _cache == null) return; // 构造期间控件尺寸变化会先于引擎就绪
             _scale = DpiUtil.Scale;
-            _layout.ViewportWidth = Math.Max(1, ClientSize.Width - ScrollbarWidth);
+            _layout.ViewportWidth = Math.Max(1, ClientSize.Width);
             _layout.ViewportHeight = Math.Max(1, ClientSize.Height);
             _layout.Dpi = _scale;
             _layout.SinglePage = _settings.SinglePageMode;
@@ -464,16 +465,6 @@ namespace LiteReader
             LogWindowState();
             StartUpdateCheckTimer();
             MaybeAutoCheckUpdate();
-        }
-
-        protected override void OnVisibleChanged(EventArgs e)
-        {
-            base.OnVisibleChanged(e);
-        }
-
-        protected override void OnActivated(EventArgs e)
-        {
-            base.OnActivated(e);
         }
 
         protected override void OnDeactivate(EventArgs e)
@@ -723,7 +714,7 @@ namespace LiteReader
             bool hover = _mouseInside && _hoverButton == kind;
             if (hover)
             {
-                using (SolidBrush b = new SolidBrush(Color.FromArgb(46, 46, 50)))
+                using (SolidBrush b = new SolidBrush(IconHoverColor))
                 {
                     g.FillRectangle(b, rect);
                 }
@@ -764,7 +755,7 @@ namespace LiteReader
                         Rectangle back = new Rectangle(cx - half + off, cy - half - off, side, side);
                         Rectangle front = new Rectangle(cx - half, cy - half, side, side);
                         g.DrawRectangle(pen, back);
-                        Color fill = hover ? Color.FromArgb(46, 46, 50) : StripColor;
+                        Color fill = hover ? IconHoverColor : StripColor;
                         using (SolidBrush bg = new SolidBrush(fill))
                         {
                             g.FillRectangle(bg, new Rectangle(front.X - 1, front.Y - 1, front.Width + 2, front.Height + 2));

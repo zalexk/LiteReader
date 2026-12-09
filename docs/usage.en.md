@@ -121,7 +121,7 @@ Portable mode: settings live in `settings.ini` **next to the exe**; if that dire
 | Language | auto | UI language: auto = follow system, zh-cn, zh-tw, en |
 | SinglePageMode | 0 | Start in single-page/presentation mode |
 | ZoomMode | 0 | 0 = fit width, 1 = fit page, 2 = custom |
-| CustomZoom | 1.0 | Custom zoom (1.0 = 100% at 96 DPI) |
+| CustomZoom | 1.0 | Custom zoom (1.0 = 100% at 96 DPI; values outside 0.1-8.0 are clamped) |
 | FollowPageAspect | 1 | Presentation mode resizes the window to the page ratio |
 | LockAspect | 1 | Lock the page ratio while drag-resizing in single-page mode (continuous scrolling always resizes freely; 0 = fully free) |
 | GlobalScreenshot | 0 | Global Ctrl+Q capture |

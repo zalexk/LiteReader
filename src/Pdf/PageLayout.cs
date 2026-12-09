@@ -99,15 +99,6 @@ namespace LiteReader.Pdf
             return Math.Max(0.02, (ViewportWidth - 2 * PadLogical * Dpi) / maxW);
         }
 
-        public double FitPageZoom(int index)
-        {
-            if (PageSizes == null || index < 0 || index >= PageSizes.Length) return 1.0;
-            SizeF s = PageSizes[index];
-            double zx = (ViewportWidth - 2 * PadLogical * Dpi) / Math.Max(1.0, s.Width);
-            double zy = (ViewportHeight - 2 * PadLogical * Dpi) / Math.Max(1.0, s.Height);
-            return Math.Max(0.02, Math.Min(zx, zy));
-        }
-
         public void ClampScroll()
         {
             double maxY = Math.Max(0, ContentHeight - ViewportHeight);
@@ -191,17 +182,6 @@ namespace LiteReader.Pdf
         }
 
         /// <summary>把某个页面点滚动到视口内（用于定位）。</summary>
-        public void EnsurePagePointVisible(int index, PointF pagePoint)
-        {
-            if (SinglePage) return;
-            RectangleF r = PageScreenRect(index);
-            double y = r.Top + pagePoint.Y * Zoom;
-            double margin = 80 * Dpi;
-            if (y < margin) ScrollY -= (margin - y);
-            else if (y > ViewportHeight - margin) ScrollY += (y - (ViewportHeight - margin));
-            ClampScroll();
-        }
-
         /// <summary>当前主可见页（连续模式下取视口中线所在页）。</summary>
         public int CurrentPageByViewport
         {

@@ -37,7 +37,19 @@ namespace LiteReader
             Mutex mutex = SingleInstance.Acquire(instanceId);
             if (mutex == null)
             {
-                SingleInstance.NotifyExisting(documentPath);
+                // 已有实例在运行：把文件转交给它。它的窗口可能还没建好，短暂重试后再放弃，
+                // 避免“双击 PDF 没反应”这种文件被静默丢弃的情况。
+                bool forwarded = SingleInstance.NotifyExisting(documentPath);
+                for (int attempt = 0; !forwarded && attempt < 20; attempt++)
+                {
+                    Thread.Sleep(150);
+                    forwarded = SingleInstance.NotifyExisting(documentPath);
+                }
+                if (!forwarded)
+                {
+                    Diag.Log("notify existing instance failed: " +
+                             (documentPath == null ? "(none)" : documentPath));
+                }
                 return;
             }
 

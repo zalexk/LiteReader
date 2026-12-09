@@ -122,7 +122,7 @@
 | Language | auto | 界面语言：auto = 跟随系统，zh-cn = 简体中文，zh-tw = 繁体中文，en = English |
 | SinglePageMode | 0 | 启动时进入单页/演示模式 |
 | ZoomMode | 0 | 0=适合宽度，1=适合页面，2=自定义 |
-| CustomZoom | 1.0 | 自定义缩放（1.0 = 100%，相对 96 DPI） |
+| CustomZoom | 1.0 | 自定义缩放（1.0 = 100%，相对 96 DPI；超出 0.1–8.0 会被收敛） |
 | FollowPageAspect | 1 | 演示模式自动按页面比例调整窗口 |
 | LockAspect | 1 | 锁定窗口比例：仅单页演示模式拖拽缩放时保持页面宽高比（连续滚动始终自由缩放；0 = 完全自由） |
 | GlobalScreenshot | 0 | 全局 Ctrl+Q 截图 |

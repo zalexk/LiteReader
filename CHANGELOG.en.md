@@ -6,6 +6,15 @@ This project follows [Semantic Versioning](https://semver.org/). The format is b
 
 ## [Unreleased]
 
+### Fixed
+
+- Home thumbnails for recent files kept their document open, so lingering on the home screen accumulated PDFium memory and file handles; each thumbnail now closes its document right after rendering.
+- Hand-editing `settings.ini` with an out-of-range zoom (for example `CustomZoom=1E308`) could make the window compute invalid sizes; `ZoomMode` is now clamped to 0-2 and `CustomZoom` to 0.1-8.0.
+- Opening a file from the command line or Explorer while another instance was running could silently drop it when forwarding failed; it is now retried and logged.
+- The global screenshot hotkey (`Ctrl+Q`) could stop working and window rounding could stop appearing after switching theme or border mode; both are now re-registered and retried.
+- In the light theme, header button hover and the maximize button flashed a dark square; the color now follows the theme.
+- Shortcut hints in the About dialog and on the home screen now come from the shared localized strings (`Ctrl O` was shown instead of `Ctrl+O`), and very long toast messages no longer run off screen.
+
 ## [1.3.0] - 2026-12-06
 
 ### Added

@@ -178,9 +178,12 @@ namespace LiteReader
             _homeContentHeight = Math.Max(ch, y + DpiUtil.Px(24));
             ClampHomeScroll();
             UpdateHomeScrollbars();
-            Diag.Log(string.Format("home rows={0} recent={1} content={2}x{3} client={4}x{5} hasV={6} scrollY={7:F0}",
-                _homeRows.Count, _settings.Recent.Count, _homeContentWidth, _homeContentHeight,
-                ClientSize.Width, ClientSize.Height, _homeHasVScroll, _homeScrollY));
+            if (Diag.Enabled)
+            {
+                Diag.Log(string.Format("home rows={0} recent={1} content={2}x{3} client={4}x{5} hasV={6} scrollY={7:F0}",
+                    _homeRows.Count, _settings.Recent.Count, _homeContentWidth, _homeContentHeight,
+                    ClientSize.Width, ClientSize.Height, _homeHasVScroll, _homeScrollY));
+            }
         }
 
         private void ClampHomeScroll()
@@ -233,7 +236,12 @@ namespace LiteReader
         private void DrawHome(Graphics g)
         {
             EnsureHomeFonts();
-            if (_thumbs == null) _thumbs = new ThumbnailLoader(this);
+            if (_thumbs == null)
+            {
+                _thumbs = new ThumbnailLoader(this);
+                // 绘制目标是 Px(64) 高，渲染 1.25 倍留余量；固定 156 在 250% DPI 下会发虚。
+                _thumbs.RenderHeight = DpiUtil.Px(80);
+            }
             LayoutHome();
 
             // 注意：不能对 Graphics 使用 TranslateTransform——TextRenderer 走 GDI，
@@ -332,8 +340,8 @@ namespace LiteReader
                               textSize.Width + DpiUtil.Px(2), button.Height), Color.White,
                 TextFormatFlags.Left | TextFormatFlags.VerticalCenter | TextFormatFlags.NoPrefix | TextFormatFlags.NoPadding);
 
-            // 右侧快捷键提示
-            TextRenderer.DrawText(g, "Ctrl O", _homePathFont,
+            // 右侧快捷键提示（与“关于”里的键位保持同一份文案）
+            TextRenderer.DrawText(g, UiStrings.S(UiString.AboutKeyOpen), _homePathFont,
                 new Rectangle(button.Right + DpiUtil.Px(12), button.Y, DpiUtil.Px(90), button.Height), DimTextColor,
                 TextFormatFlags.Left | TextFormatFlags.VerticalCenter | TextFormatFlags.NoPrefix | TextFormatFlags.NoPadding);
         }

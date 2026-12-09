@@ -58,8 +58,12 @@ namespace LiteReader.App
             try
             {
                 string probe = Path.Combine(exeDir, ".lr_write_test");
-                File.WriteAllText(probe, "x");
-                File.Delete(probe);
+                // 只验证"能不能写"；探针删不掉（杀软/占用）不影响判定。
+                using (FileStream fs = new FileStream(probe, FileMode.Create, FileAccess.Write, FileShare.None))
+                {
+                    fs.WriteByte(120);
+                }
+                TryDelete(probe);
                 return Path.Combine(exeDir, "settings.ini");
             }
             catch (Exception)
@@ -69,6 +73,12 @@ namespace LiteReader.App
                 catch (Exception) { }
                 return Path.Combine(dir, "settings.ini");
             }
+        }
+
+        private static void TryDelete(string path)
+        {
+            try { File.Delete(path); }
+            catch (Exception) { }
         }
 
         public static Settings Load()
@@ -122,8 +132,8 @@ namespace LiteReader.App
                 case "Language": Language = NormalizeLanguage(value); break;
                 case "DarkTheme": if (Theme == "auto") Theme = Bool(value, false) ? "dark" : "light"; break;
                 case "SinglePageMode": SinglePageMode = Bool(value, SinglePageMode); break;
-                case "ZoomMode": ZoomMode = Int(value, ZoomMode); break;
-                case "CustomZoom": CustomZoom = Double(value, CustomZoom); break;
+                case "ZoomMode": ZoomMode = Math.Max(0, Math.Min(2, Int(value, ZoomMode))); break;
+                case "CustomZoom": CustomZoom = ClampZoom(Double(value, CustomZoom), CustomZoom); break;
                 case "GlobalScreenshot": GlobalScreenshot = Bool(value, GlobalScreenshot); break;
                 case "AutoCopySelection": AutoCopySelection = Bool(value, AutoCopySelection); break;
                 case "FollowPageAspect": FollowPageAspect = Bool(value, FollowPageAspect); break;
@@ -169,6 +179,7 @@ namespace LiteReader.App
             try
             {
                 if (CustomZoom < 0.1) CustomZoom = 0.1;
+                if (CustomZoom > 8.0) CustomZoom = 8.0;
                 if (CacheLimitMb < 32) CacheLimitMb = 32;
                 StringBuilder sb = new StringBuilder();
                 sb.AppendLine(UiStrings.S(UiString.SettingsHeader));
@@ -226,9 +237,10 @@ namespace LiteReader.App
                     File.Move(temp, path);
                 }
             }
-            catch (Exception)
+            catch (Exception ex)
             {
-                // 写配置失败不影响使用
+                // 写配置失败不影响使用，但要留痕：否则“设置没保存”永远查不出来。
+                Diag.Log("settings save failed: " + ex.GetType().Name + ": " + ex.Message);
             }
         }
 
@@ -274,6 +286,15 @@ namespace LiteReader.App
             double v;
             if (double.TryParse(s, NumberStyles.Float, CultureInfo.InvariantCulture, out v)) return v;
             return fallback;
+        }
+
+        /// <summary>缩放倍数只接受有限值；手改 settings.ini 写入 1e308/NaN 时回落默认。</summary>
+        private static double ClampZoom(double v, double fallback)
+        {
+            if (double.IsNaN(v) || double.IsInfinity(v)) return fallback;
+            if (v < 0.1) return 0.1;
+            if (v > 8.0) return 8.0;
+            return v;
         }
 
         private static long Long(string s, long fallback)

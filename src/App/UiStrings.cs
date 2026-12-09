@@ -122,6 +122,12 @@ namespace LiteReader.App
         AboutDescSelectWord,
         AboutKeyCtrlWheel,
         AboutKeyTopStrip,
+        AboutKeyOpen,
+        AboutKeyMode,
+        AboutKeyPaging,
+        AboutKeyScreenshot,
+        AboutKeyFullscreen,
+        AboutKeyEscape,
         AboutDescDragWindow,
         AboutDescToggleMode,
         AboutDescPaging,
@@ -315,6 +321,12 @@ namespace LiteReader.App
                 "選取單字，拖曳可跨頁選取", "Select a word; drag to select across pages");
             Add(UiString.AboutKeyCtrlWheel, "Ctrl+滚轮", "Ctrl+滾輪", "Ctrl+wheel");
             Add(UiString.AboutKeyTopStrip, "顶部细条", "頂端細條", "Top strip");
+            Add(UiString.AboutKeyOpen, "Ctrl+O", "Ctrl+O", "Ctrl+O");
+            Add(UiString.AboutKeyMode, "M", "M", "M");
+            Add(UiString.AboutKeyPaging, "↑ / ↓", "↑ / ↓", "Up / Down");
+            Add(UiString.AboutKeyScreenshot, "Ctrl+Q", "Ctrl+Q", "Ctrl+Q");
+            Add(UiString.AboutKeyFullscreen, "F11", "F11", "F11");
+            Add(UiString.AboutKeyEscape, "Esc", "Esc", "Esc");
             Add(UiString.AboutDescDragWindow, "拖动窗口", "拖曳視窗", "Drag the window");
             Add(UiString.AboutDescToggleMode, "连续滚动 / 单页演示 切换",
                 "連續捲動 / 單頁簡報 切換", "Toggle continuous scroll / single page");

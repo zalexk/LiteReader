@@ -17,6 +17,7 @@ namespace LiteReader.Ui
         private readonly Font _titleFont;
         private readonly Font _versionFont;
         private readonly Font _bodyFont;
+        private Font _baseFont;
 
         public UpdateDialog(string latestTag, string currentTag,
             Color backColor, Color textColor, Color dimColor, Color accentColor)
@@ -44,7 +45,8 @@ namespace LiteReader.Ui
             ShowInTaskbar = false;
             BackColor = backColor;
             ForeColor = textColor;
-            Font = UiFont.Create(9.5f, FontStyle.Regular);
+            _baseFont = UiFont.Create(9.5f, FontStyle.Regular);
+            Font = _baseFont;
             DoubleBuffered = true;
             SetStyle(ControlStyles.OptimizedDoubleBuffer | ControlStyles.AllPaintingInWmPaint, true);
 
@@ -135,6 +137,11 @@ namespace LiteReader.Ui
                 _titleFont.Dispose();
                 _versionFont.Dispose();
                 _bodyFont.Dispose();
+                if (_baseFont != null)
+                {
+                    _baseFont.Dispose();
+                    _baseFont = null;
+                }
             }
             base.Dispose(disposing);
         }

@@ -19,6 +19,7 @@ namespace LiteReader.Ui
 
         private readonly Timer _timer;
         private readonly string _text;
+        private Font _baseFont;
 
         private Toast(string text, Point anchor)
         {
@@ -31,10 +32,13 @@ namespace LiteReader.Ui
             ForeColor = Color.White;
             DoubleBuffered = true;
             SetStyle(ControlStyles.AllPaintingInWmPaint | ControlStyles.OptimizedDoubleBuffer | ControlStyles.UserPaint, true);
-            Font = UiFont.Create(9f, FontStyle.Regular);
+            _baseFont = UiFont.Create(9f, FontStyle.Regular);
+            Font = _baseFont;
 
             Size sz = TextRenderer.MeasureText(text, Font);
-            Size = new Size(sz.Width + DpiUtil.Px(30), sz.Height + DpiUtil.Px(20));
+            // 超长路径/错误信息不能把提示条撑到屏幕外：限制宽度，绘制时用省略号收尾。
+            int maxWidth = Math.Max(DpiUtil.Px(220), Screen.FromPoint(anchor).WorkingArea.Width / 3);
+            Size = new Size(Math.Min(sz.Width + DpiUtil.Px(30), maxWidth), sz.Height + DpiUtil.Px(20));
             Location = new Point(Math.Max(0, anchor.X - Width / 2), Math.Max(0, anchor.Y - Height));
 
             _timer = new Timer();
@@ -70,7 +74,8 @@ namespace LiteReader.Ui
                 e.Graphics.DrawRectangle(p, 0, 0, Width - 1, Height - 1);
             }
             TextRenderer.DrawText(e.Graphics, _text, Font, ClientRectangle, Color.White,
-                TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter | TextFormatFlags.NoPrefix);
+                TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter | TextFormatFlags.NoPrefix |
+                TextFormatFlags.SingleLine | TextFormatFlags.EndEllipsis);
         }
 
         protected override void OnShown(EventArgs e)
@@ -85,6 +90,11 @@ namespace LiteReader.Ui
             {
                 _timer.Stop();
                 _timer.Dispose();
+            }
+            if (disposing && _baseFont != null)
+            {
+                _baseFont.Dispose();
+                _baseFont = null;
             }
             base.Dispose(disposing);
         }

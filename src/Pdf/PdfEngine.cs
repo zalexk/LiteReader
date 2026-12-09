@@ -148,24 +148,26 @@ namespace LiteReader.Pdf
         private T Sync<T>(Func<T> fn, int timeoutMs)
         {
             if (_stopped) throw new ObjectDisposedException("PdfEngine");
-            T result = default(T);
-            Exception error = null;
-            // 超时后后台任务仍可能执行 done.Set()，因此超时路径不能 Dispose 事件，
-            // 否则会在工作线程上抛 ObjectDisposedException；交给 GC 回收。
-            ManualResetEvent done = new ManualResetEvent(false);
+            SyncCall<T> call = new SyncCall<T>();
             Action job = delegate
             {
+                // 调用方已放弃（超时）时直接跳过，避免超时后仍打开/关闭文档。
+                if (call.Abandoned)
+                {
+                    call.Done.Set();
+                    return;
+                }
                 try
                 {
-                    result = fn();
+                    call.Result = fn();
                 }
                 catch (Exception ex)
                 {
-                    error = ex;
+                    call.Error = ex;
                 }
                 finally
                 {
-                    done.Set();
+                    call.Done.Set();
                 }
             };
             lock (_gate)
@@ -173,13 +175,25 @@ namespace LiteReader.Pdf
                 _jobs.Enqueue(job);
             }
             _signal.Set();
-            if (!done.WaitOne(timeoutMs))
+            if (!call.Done.WaitOne(timeoutMs))
             {
+                call.Abandoned = true;
+                // 超时后后台任务仍可能执行 Done.Set()，因此超时路径不能 Dispose 事件，
+                // 否则会在工作线程上抛 ObjectDisposedException；交给 GC 回收。
                 throw new TimeoutException(UiStrings.S(UiString.EngineTimeout));
             }
-            done.Dispose();
-            if (error != null) throw error;
-            return result;
+            call.Done.Dispose();
+            if (call.Error != null) throw call.Error;
+            return call.Result;
+        }
+
+        /// <summary>一次同步调用的结果与取消标记（C# 5 不能用 ref 捕获，用类承载）。</summary>
+        private sealed class SyncCall<T>
+        {
+            public T Result;
+            public Exception Error;
+            public volatile bool Abandoned;
+            public readonly ManualResetEvent Done = new ManualResetEvent(false);
         }
 
         // ---------------- 文档 ----------------

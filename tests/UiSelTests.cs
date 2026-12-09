@@ -14,6 +14,9 @@ namespace LiteReaderTests
     internal static class UiSelTests
     {
         private static int _failures;
+        private static int _skipped;
+        private static bool _clipboardChecked;
+        private static bool _clipboardUsable;
 
         [STAThread]
         private static int Main(string[] args)
@@ -34,13 +37,14 @@ namespace LiteReaderTests
             Application.EnableVisualStyles();
             Application.SetCompatibleTextRenderingDefault(false);
 
-            TestNormal(normal);
-            TestSelectionExtras(normal);
-            TestToastFocus(normal);
-            TestAspectResize(normal);
-            TestRotated(rotated);
-            TestPageMemory(normal);
+            Run("TestNormal", delegate { TestNormal(normal); });
+            Run("TestSelectionExtras", delegate { TestSelectionExtras(normal); });
+            Run("TestToastFocus", delegate { TestToastFocus(normal); });
+            Run("TestAspectResize", delegate { TestAspectResize(normal); });
+            Run("TestRotated", delegate { TestRotated(rotated); });
+            Run("TestPageMemory", delegate { TestPageMemory(normal); });
 
+            if (_skipped > 0) Console.WriteLine("SKIPPED=" + _skipped);
             Console.WriteLine(_failures == 0 ? "ALL PASS" : "FAILURES=" + _failures);
             return _failures == 0 ? 0 : 1;
         }
@@ -53,8 +57,18 @@ namespace LiteReaderTests
             try
             {
                 // 1) 命中测试：第 0 页 "4:3 slide 1" 的第一个字符
-                object layout = Field(form, "_layout");
-                Invoke(form, "BeginSelection", 0, new PointF(70f, 213f), false);
+                object engine = Field(form, "_engine");
+                Type engineType = engine.GetType();
+                RectangleF? firstBox = (RectangleF?)engineType.GetMethod("GetCharBox").Invoke(engine, new object[] { 0, 0 });
+                if (!firstBox.HasValue)
+                {
+                    Check(false, "hit test: char box for first char");
+                    return;
+                }
+                RectangleF firstMapped = (RectangleF)Invoke(form, "PdfRectToDisplay", 0, firstBox.Value);
+                PointF firstPoint = new PointF(firstMapped.X + firstMapped.Width / 2f,
+                    firstMapped.Y + firstMapped.Height / 2f);
+                Invoke(form, "BeginSelection", 0, firstPoint, false);
                 int anchor = (int)Field(form, "_selAnchorChar");
                 Check(anchor == 0, "hit test first char (anchor=" + anchor + ")");
                 Check((int)Field(form, "_selAnchorPage") == 0, "hit test page index");
@@ -70,7 +84,10 @@ namespace LiteReaderTests
                 // 3) 整页选择
                 Invoke(form, "SelectCurrentPage");
                 string all = (string)Invoke(form, "GetSelectionText");
-                Check(all.Length > 40 && all.Contains("800 x 600 pt"), "page text len=" + all.Length);
+                SizeF pageSize = (SizeF)engineType.GetMethod("GetPageSize").Invoke(engine, new object[] { 0 });
+                string expectedSize = string.Format("{0:0} x {1:0} pt", pageSize.Width, pageSize.Height);
+                Check(all.Length > 40 && all.Contains(expectedSize),
+                    "page text len=" + all.Length + " expected='" + expectedSize + "'");
                 IList allRects = (IList)Field(form, "_selRects");
                 Check(allRects.Count > 0, "page selection rects=" + allRects.Count);
 
@@ -80,7 +97,8 @@ namespace LiteReaderTests
                 string clip = "";
                 try { clip = Clipboard.GetText(); }
                 catch (Exception) { }
-                Check(clip.Contains("4:3 slide 1"), "clipboard len=" + clip.Length);
+                if (ClipboardUsable()) Check(clip.Contains("4:3 slide 1"), "clipboard len=" + clip.Length);
+                else Skip("clipboard len=" + clip.Length);
             }
             finally
             {
@@ -150,7 +168,8 @@ namespace LiteReaderTests
                     bool dragCopied = false;
                     try { dragCopied = Clipboard.ContainsText(); }
                     catch (Exception) { }
-                    Check(!dragCopied, "drag: auto-copy off left clipboard empty");
+                    if (ClipboardUsable()) Check(!dragCopied, "drag: auto-copy off left clipboard empty");
+                    else Skip("drag: auto-copy off left clipboard empty");
 
                     // Ctrl+C 必须能复制当前选区（不经过右键菜单）。
                     try { Clipboard.Clear(); }
@@ -163,8 +182,15 @@ namespace LiteReaderTests
                     try { ctrlClip = Clipboard.GetText(); }
                     catch (Exception) { }
                     string selectedText = (string)Invoke(form, "GetSelectionText");
-                    Check(handled && ctrlClip.Length > 0 && ctrlClip == selectedText,
-                        "ctrl+c: handled=" + handled + " copied='" + ctrlClip + "' selected='" + selectedText + "'");
+                    if (ClipboardUsable())
+                    {
+                        Check(handled && ctrlClip.Length > 0 && ctrlClip == selectedText,
+                            "ctrl+c: handled=" + handled + " copied='" + ctrlClip + "' selected='" + selectedText + "'");
+                    }
+                    else
+                    {
+                        Check(handled, "ctrl+c: handled=" + handled + " (clipboard unavailable)");
+                    }
 
                     // 拖到窗口下边缘：应启动自动滚动，滚动期间选区继续扩展。
                     Invoke(form, "GoToPage", 0);
@@ -203,7 +229,8 @@ namespace LiteReaderTests
                     string clip = "";
                     try { clip = Clipboard.GetText(); }
                     catch (Exception) { }
-                    Check(clip.Contains("slide"), "double-click: auto-copy wrote clipboard='" + clip + "'");
+                    if (ClipboardUsable()) Check(clip.Contains("slide"), "double-click: auto-copy wrote clipboard='" + clip + "'");
+                    else Skip("double-click: auto-copy wrote clipboard");
                 }
                 Invoke(form, "ClearSelection");
             }
@@ -387,8 +414,8 @@ namespace LiteReaderTests
                 Pump(300);
             }
 
-            Check(!MenuItemEnabled(form, UiString.MenuLockAspect), "aspect: 连续滚动时锁定比例置灰");
-            Check(!MenuItemEnabled(form, UiString.MenuFollowAspect), "aspect: 连续滚动时比例跟随置灰");
+            Check(MenuItemEnabled(form, UiString.MenuLockAspect) == false, "aspect: 连续滚动时锁定比例置灰");
+            Check(MenuItemEnabled(form, UiString.MenuFollowAspect) == false, "aspect: 连续滚动时比例跟随置灰");
 
             // CI 的桌面只有 1024x768，窗口尺寸超过屏幕会被 Windows 夹到最大跟踪尺寸，
             // 因此这里用 900x700：既小于桌面，又能在 4:3 页面上得到 900x675 的比例结果。
@@ -410,7 +437,8 @@ namespace LiteReaderTests
 
             Invoke(form, "ToggleMode");
             Pump(400);
-            Check(MenuItemEnabled(form, UiString.MenuLockAspect), "aspect: 单页时锁定比例可用");
+            Check(WaitFor(delegate { return MenuItemEnabled(form, UiString.MenuLockAspect) == true; }, 2000),
+                "aspect: 单页时锁定比例可用");
 
             RECTL rc2 = new RECTL();
             rc2.Right = 900;
@@ -433,13 +461,19 @@ namespace LiteReaderTests
             form.Dispose();
         }
 
-        private static bool MenuItemEnabled(MainForm form, UiString id)
+        /// <summary>菜单项可用状态：null=菜单项不存在（测试基础设施坏了），true/false=实际状态。</summary>
+        private static bool? MenuItemEnabled(MainForm form, UiString id)
         {
             ContextMenuStrip menu = (ContextMenuStrip)Invoke(form, "BuildContextMenu");
-            if (menu == null) return false;
+            if (menu == null) return null;
             ToolStripMenuItem window = FindMenuItem(menu.Items, UiStrings.S(UiString.MenuWindow));
             ToolStripMenuItem item = window == null ? null : FindMenuItem(window.DropDownItems, UiStrings.S(id));
-            bool enabled = item != null && item.Enabled;
+            if (item == null)
+            {
+                menu.Dispose();
+                return null;
+            }
+            bool enabled = item.Enabled;
             menu.Dispose();
             return enabled;
         }
@@ -449,7 +483,11 @@ namespace LiteReaderTests
             foreach (ToolStripItem item in items)
             {
                 ToolStripMenuItem mi = item as ToolStripMenuItem;
-                if (mi != null && mi.Text != null && mi.Text.StartsWith(text)) return mi;
+                if (mi == null || mi.Text == null) continue;
+                string caption = mi.Text;
+                int tab = caption.IndexOf('\t');   // 菜单文本可能带 "\t快捷键"
+                if (tab >= 0) caption = caption.Substring(0, tab);
+                if (caption == text) return mi;
             }
             return null;
         }
@@ -484,25 +522,113 @@ namespace LiteReaderTests
             }
         }
 
+        /// <summary>等条件成立（带超时），代替“睡固定时间再断言”。</summary>
+        private static bool WaitFor(Func<bool> condition, int timeoutMs)
+        {
+            DateTime end = DateTime.Now.AddMilliseconds(timeoutMs);
+            while (DateTime.Now < end)
+            {
+                if (condition()) return true;
+                Application.DoEvents();
+                Thread.Sleep(15);
+            }
+            return condition();
+        }
+
+        private static void Run(string name, Action body)
+        {
+            try
+            {
+                body();
+            }
+            catch (Exception ex)
+            {
+                Check(false, name + " threw " + ex.GetType().Name + ": " + ex.Message);
+            }
+        }
+
+        private static FieldInfo FindField(object target, string name)
+        {
+            FieldInfo field = target.GetType().GetField(name, BindingFlags.Instance | BindingFlags.NonPublic);
+            if (field == null)
+            {
+                throw new InvalidOperationException("field not found: " + name + " on " + target.GetType().Name);
+            }
+            return field;
+        }
+
         private static void Check(bool ok, string what)
         {
             Console.WriteLine((ok ? "PASS " : "FAIL ") + what);
             if (!ok) _failures++;
         }
 
+        /// <summary>剪贴板可能被其它进程占用（或无交互会话），此时相关断言记 SKIP 而不是 FAIL。</summary>
+        private static bool ClipboardUsable()
+        {
+            if (_clipboardChecked) return _clipboardUsable;
+            _clipboardChecked = true;
+            try
+            {
+                Clipboard.SetText("litereader-clipboard-probe");
+                _clipboardUsable = Clipboard.GetText() == "litereader-clipboard-probe";
+                Clipboard.Clear();
+            }
+            catch (Exception)
+            {
+                _clipboardUsable = false;
+            }
+            return _clipboardUsable;
+        }
+
+        private static void Skip(string what)
+        {
+            _skipped++;
+            Console.WriteLine("SKIP " + what + " (clipboard unavailable)");
+        }
+
         private static object Field(object target, string name)
         {
-            return target.GetType().GetField(name, BindingFlags.Instance | BindingFlags.NonPublic).GetValue(target);
+            return FindField(target, name).GetValue(target);
         }
 
         private static void SetField(object target, string name, object value)
         {
-            target.GetType().GetField(name, BindingFlags.Instance | BindingFlags.NonPublic).SetValue(target, value);
+            FindField(target, name).SetValue(target, value);
         }
 
         private static object Invoke(object target, string name, params object[] parameters)
         {
-            return target.GetType().GetMethod(name, BindingFlags.Instance | BindingFlags.NonPublic).Invoke(target, parameters);
+            Type type = target.GetType();
+            MethodInfo best = null;
+            MethodInfo[] all = type.GetMethods(BindingFlags.Instance | BindingFlags.NonPublic);
+            for (int i = 0; i < all.Length; i++)
+            {
+                if (all[i].Name != name) continue;
+                ParameterInfo[] ps = all[i].GetParameters();
+                if (ps.Length != parameters.Length) continue;
+                bool match = true;
+                for (int k = 0; k < ps.Length && match; k++)
+                {
+                    if (parameters[k] == null)
+                    {
+                        match = !ps[k].ParameterType.IsValueType;
+                        continue;
+                    }
+                    if (!ps[k].ParameterType.IsInstanceOfType(parameters[k])) match = false;
+                }
+                if (!match) continue;
+                if (best != null)
+                {
+                    throw new InvalidOperationException("ambiguous method: " + name + " on " + type.Name);
+                }
+                best = all[i];
+            }
+            if (best == null)
+            {
+                throw new InvalidOperationException("method not found: " + name + " on " + type.Name);
+            }
+            return best.Invoke(target, parameters);
         }
     }
 }

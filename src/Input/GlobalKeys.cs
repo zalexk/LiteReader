@@ -34,6 +34,8 @@ namespace LiteReader.Input
 
         public event EventHandler ScreenshotHotkey;
 
+        private IntPtr _hotkeyHandle = IntPtr.Zero;
+
         public GlobalKeys(Control owner)
         {
             _owner = owner;
@@ -53,15 +55,25 @@ namespace LiteReader.Input
             IntPtr handle = _owner.Handle;
             if (enable)
             {
-                if (_hotkeyRegistered) return true;
+                // 窗口句柄可能被重建（主题/边框切换），旧句柄上的注册已经失效，
+                // 必须换到新句柄重新注册，不能只看 _hotkeyRegistered。
+                if (_hotkeyRegistered && _hotkeyHandle == handle) return true;
+                if (_hotkeyRegistered)
+                {
+                    UnregisterHotKey(_hotkeyHandle, HotkeyId);
+                    _hotkeyRegistered = false;
+                    _hotkeyHandle = IntPtr.Zero;
+                }
                 _hotkeyRegistered = RegisterHotKey(handle, HotkeyId, MOD_CONTROL | MOD_NOREPEAT, VK_Q);
+                if (_hotkeyRegistered) _hotkeyHandle = handle;
                 TraceEvent(_hotkeyRegistered ? "screenshot hotkey registered" : "screenshot hotkey FAILED");
                 return _hotkeyRegistered;
             }
             if (_hotkeyRegistered)
             {
-                UnregisterHotKey(handle, HotkeyId);
+                UnregisterHotKey(_hotkeyHandle == IntPtr.Zero ? handle : _hotkeyHandle, HotkeyId);
                 _hotkeyRegistered = false;
+                _hotkeyHandle = IntPtr.Zero;
                 TraceEvent("screenshot hotkey unregistered");
             }
             return true;
@@ -87,10 +99,14 @@ namespace LiteReader.Input
         public void Dispose()
         {
             if (_disposed) return;
-            if (_hotkeyRegistered && _owner.IsHandleCreated)
+            if (_hotkeyRegistered)
             {
-                UnregisterHotKey(_owner.Handle, HotkeyId);
+                // 句柄已记录时直接用记录值；否则退回 owner 句柄（此时不再强制创建句柄）。
+                IntPtr handle = _hotkeyHandle;
+                if (handle == IntPtr.Zero && _owner.IsHandleCreated) handle = _owner.Handle;
+                if (handle != IntPtr.Zero) UnregisterHotKey(handle, HotkeyId);
                 _hotkeyRegistered = false;
+                _hotkeyHandle = IntPtr.Zero;
             }
             _disposed = true;
         }

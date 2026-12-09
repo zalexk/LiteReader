@@ -9,16 +9,19 @@ namespace LiteReader.App
 {
     /// <summary>
     /// 首页"最近打开"用的首页缩略图。用一条后台线程按需渲染，结果缓存在内存里。
-    /// 失败（文件被删/损坏/加密）会被记住，界面退化成文件图标，不反复重试。
+    /// 失败（文件被删/损坏/加密）会被记住，界面退化成文件图标，不反复重试；
+    /// 同名文件被替换（修改时间变化）后允许再试一次。
     /// </summary>
     internal sealed class ThumbnailLoader : IDisposable
     {
-        private const int RenderHeight = 156;   // 实际渲染高度（绘制时会缩小，留一点余量保证清晰）
+        /// <summary>实际渲染高度（绘制时会缩小，留一点余量保证清晰）；MainForm 构造时按 DPI 设置。</summary>
+        public int RenderHeight = 156;
 
         private readonly Control _owner;
         private readonly object _sync = new object();
         private readonly Dictionary<string, Bitmap> _cache = new Dictionary<string, Bitmap>(StringComparer.OrdinalIgnoreCase);
-        private readonly Dictionary<string, bool> _failed = new Dictionary<string, bool>(StringComparer.OrdinalIgnoreCase);
+        // path -> 尝试渲染时的文件时间戳（Ticks）；同名文件被替换后允许重试。
+        private readonly Dictionary<string, long> _failed = new Dictionary<string, long>(StringComparer.OrdinalIgnoreCase);
         private readonly List<string> _queue = new List<string>();
         private Thread _thread;
         private PdfEngine _engine;
@@ -50,7 +53,14 @@ namespace LiteReader.App
             if (string.IsNullOrEmpty(path)) return;
             lock (_sync)
             {
-                if (_cache.ContainsKey(path) || _failed.ContainsKey(path)) return;
+                if (_cache.ContainsKey(path)) return;
+                long stamp;
+                if (_failed.TryGetValue(path, out stamp))
+                {
+                    // 文件被替换过才重试；否则保持"失败不反复重试"的原有行为。
+                    if (stamp == Stamp(path)) return;
+                    _failed.Remove(path);
+                }
                 if (_queue.Contains(path)) return;
                 _queue.Add(path);
                 if (_thread == null)
@@ -95,7 +105,12 @@ namespace LiteReader.App
                         return;
                     }
                     if (bitmap != null) _cache[path] = bitmap;
-                    else _failed[path] = true;
+                    else
+                    {
+                        // 失败条目按时间戳记账：文件内容更新后 Request 会重试一次。
+                        if (_failed.Count >= 64) _failed.Clear();
+                        _failed[path] = Stamp(path);
+                    }
                 }
 
                 try
@@ -109,41 +124,57 @@ namespace LiteReader.App
             }
         }
 
+        private static long Stamp(string path)
+        {
+            try { return System.IO.File.GetLastWriteTimeUtc(path).Ticks; }
+            catch (Exception) { return 0; }
+        }
+
         private Bitmap Render(string path)
         {
             if (!System.IO.File.Exists(path)) return null;
             if (_engine == null) _engine = new PdfEngine();
-            _engine.Open(path, null);
-            if (_engine.PageCount <= 0) return null;
-
-            SizeF size = _engine.GetPageSize(0);
-            if (size.Width <= 0 || size.Height <= 0) return null;
-
-            int height = RenderHeight;
-            int width = (int)Math.Round(height * (double)size.Width / size.Height);
-            if (width < 8) width = 8;
-            if (width > 640)
+            try
             {
-                width = 640;
-                height = (int)Math.Round(width * (double)size.Height / size.Width);
+                _engine.Open(path, null);
+                if (_engine.PageCount <= 0) return null;
+
+                SizeF size = _engine.GetPageSize(0);
+                if (size.Width <= 0 || size.Height <= 0) return null;
+
+                int height = RenderHeight;
+                int width = (int)Math.Round(height * (double)size.Width / size.Height);
+                if (width < 8) width = 8;
+                if (width > 640)
+                {
+                    width = 640;
+                    height = (int)Math.Round(width * (double)size.Height / size.Width);
+                }
+
+                TileRequest request = new TileRequest();
+                request.Key = new TileKey(0, 0, 0, 0);
+                request.Page = 0;
+                request.Col = 0;
+                request.Row = 0;
+                request.SrcX = 0f;
+                request.SrcY = 0f;
+                request.SrcW = size.Width;
+                request.SrcH = size.Height;
+                request.DestW = width;
+                request.DestH = height;
+
+                List<TileRequest> list = new List<TileRequest>();
+                list.Add(request);
+                List<TileResult> results = _engine.RenderNow(list, 5000);
+                return results.Count > 0 ? results[0].Bitmap : null;
             }
-
-            TileRequest request = new TileRequest();
-            request.Key = new TileKey(0, 0, 0, 0);
-            request.Page = 0;
-            request.Col = 0;
-            request.Row = 0;
-            request.SrcX = 0f;
-            request.SrcY = 0f;
-            request.SrcW = size.Width;
-            request.SrcH = size.Height;
-            request.DestW = width;
-            request.DestH = height;
-
-            List<TileRequest> list = new List<TileRequest>();
-            list.Add(request);
-            List<TileResult> results = _engine.RenderNow(list, 5000);
-            return results.Count > 0 ? results[0].Bitmap : null;
+            finally
+            {
+                // 每个"最近打开"都会新建一次 PdfEngine；不关文档会一直占着 PDFium 的
+                // 内存与文件句柄，必须在这里释放（渲染结果 Bitmap 是 GDI 副本，不受影响）。
+                try { _engine.CloseDocument(); }
+                catch (Exception) { }
+            }
         }
 
         public void Dispose()

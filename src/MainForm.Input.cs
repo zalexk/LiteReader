@@ -122,7 +122,7 @@ namespace LiteReader
                 COPYDATASTRUCT data = (COPYDATASTRUCT)Marshal.PtrToStructure(m.LParam, typeof(COPYDATASTRUCT));
                 if (data.dwData.ToInt32() == 1 && data.cbData > 2 && data.lpData != IntPtr.Zero)
                 {
-                    string path = Marshal.PtrToStringUni(data.lpData);
+                    string path = ReadCopyDataString(data);
                     if (!string.IsNullOrEmpty(path)) BeginInvoke(new Action<string>(OpenDocument), path);
                 }
                 else
@@ -136,6 +136,25 @@ namespace LiteReader
             {
                 m.Result = IntPtr.Zero;
             }
+        }
+
+        /// <summary>
+        /// 按 cbData 截断读取 WM_COPYDATA 里的 UTF-16 路径。
+        /// 发送方没写 NUL 结尾时，直接 PtrToStringUni 会越过缓冲区读非法内存。
+        /// </summary>
+        private static string ReadCopyDataString(COPYDATASTRUCT data)
+        {
+            int maxChars = data.cbData / 2;
+            if (maxChars > 32767) maxChars = 32767;
+            int len = 0;
+            while (len < maxChars)
+            {
+                short ch = Marshal.ReadInt16(data.lpData, len * 2);
+                if (ch == 0) break;
+                len++;
+            }
+            if (len <= 0) return null;
+            return Marshal.PtrToStringUni(data.lpData, len);
         }
 
         /// <summary>拖动窗口边缘时按页面比例修正目标矩形（锁定窗口比例）。</summary>

@@ -94,7 +94,8 @@ namespace LiteReader.App
             }
             catch (Exception ex)
             {
-                result.Error = ex.Message;
+                Diag.Log("update: " + ex.Message);
+                result.Error = UiStrings.S(UiString.UpdateErrorResponse);
             }
             return result;
         }
@@ -191,7 +192,8 @@ namespace LiteReader.App
             {
                 return UiStrings.S(UiString.UpdateErrorConnect);
             }
-            return ex.Message;
+            Diag.Log("update: " + ex.Status + " " + ex.Message);
+            return UiStrings.S(UiString.UpdateErrorResponse);
         }
     }
 }

@@ -9,6 +9,7 @@ namespace LiteReader.Ui
     internal sealed class PasswordDialog : Form
     {
         private readonly TextBox _box;
+        private Font _baseFont;
 
         public string Password
         {
@@ -17,35 +18,35 @@ namespace LiteReader.Ui
 
         public PasswordDialog(string fileName)
         {
-            float s = DpiUtil.Scale;
             Text = UiStrings.S(UiString.PasswordTitle);
             FormBorderStyle = FormBorderStyle.FixedDialog;
             StartPosition = FormStartPosition.CenterParent;
             MaximizeBox = false;
             MinimizeBox = false;
             ShowInTaskbar = false;
-            ClientSize = new Size((int)(380 * s), (int)(132 * s));
-            Font = UiFont.Create(9f, FontStyle.Regular);
+            ClientSize = new Size(DpiUtil.Px(380), DpiUtil.Px(132));
+            _baseFont = UiFont.Create(9f, FontStyle.Regular);
+            Font = _baseFont;
 
             Label label = new Label();
             label.Text = UiStrings.F(UiString.PasswordPrompt, fileName == null ? "" : fileName);
             label.AutoSize = false;
-            label.Bounds = new Rectangle((int)(12 * s), (int)(10 * s), (int)(356 * s), (int)(44 * s));
+            label.Bounds = new Rectangle(DpiUtil.Px(12), DpiUtil.Px(10), DpiUtil.Px(356), DpiUtil.Px(44));
             label.AutoEllipsis = true;
 
             _box = new TextBox();
             _box.PasswordChar = '●';
-            _box.Bounds = new Rectangle((int)(12 * s), (int)(58 * s), (int)(356 * s), (int)(24 * s));
+            _box.Bounds = new Rectangle(DpiUtil.Px(12), DpiUtil.Px(58), DpiUtil.Px(356), DpiUtil.Px(24));
 
             Button ok = new Button();
             ok.Text = UiStrings.S(UiString.Ok);
             ok.DialogResult = DialogResult.OK;
-            ok.Bounds = new Rectangle((int)(212 * s), (int)(94 * s), (int)(75 * s), (int)(28 * s));
+            ok.Bounds = new Rectangle(DpiUtil.Px(212), DpiUtil.Px(94), DpiUtil.Px(75), DpiUtil.Px(28));
 
             Button cancel = new Button();
             cancel.Text = UiStrings.S(UiString.Cancel);
             cancel.DialogResult = DialogResult.Cancel;
-            cancel.Bounds = new Rectangle((int)(295 * s), (int)(94 * s), (int)(75 * s), (int)(28 * s));
+            cancel.Bounds = new Rectangle(DpiUtil.Px(295), DpiUtil.Px(94), DpiUtil.Px(75), DpiUtil.Px(28));
 
             Controls.Add(label);
             Controls.Add(_box);
@@ -53,6 +54,16 @@ namespace LiteReader.Ui
             Controls.Add(cancel);
             AcceptButton = ok;
             CancelButton = cancel;
+        }
+
+        protected override void Dispose(bool disposing)
+        {
+            if (disposing && _baseFont != null)
+            {
+                _baseFont.Dispose();
+                _baseFont = null;
+            }
+            base.Dispose(disposing);
         }
 
         protected override void OnShown(EventArgs e)

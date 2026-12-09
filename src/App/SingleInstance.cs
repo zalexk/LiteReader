@@ -83,7 +83,13 @@ namespace LiteReader.App
                     data.dwData = new IntPtr(1);
                     data.cbData = bytes.Length + 2;
                     data.lpData = buffer;
-                    SendMessageW(target, WM_COPYDATA, IntPtr.Zero, ref data);
+                    IntPtr handled = SendMessageW(target, WM_COPYDATA, IntPtr.Zero, ref data);
+                    if (handled == IntPtr.Zero)
+                    {
+                        // 接收方没接受（窗口刚销毁或处理出错）：调用方需要知道文件没送出去。
+                        Diag.Log("notify: WM_COPYDATA not handled by " + target.ToString());
+                        return false;
+                    }
                 }
                 finally
                 {
@@ -95,31 +101,39 @@ namespace LiteReader.App
 
         private static IntPtr FindExistingWindow()
         {
-            Process current = Process.GetCurrentProcess();
             IntPtr found = IntPtr.Zero;
-            EnumWindows(delegate(IntPtr hWnd, IntPtr lParam)
+            using (Process current = Process.GetCurrentProcess())
             {
-                try
+                int currentId = current.Id;
+                string currentName = current.ProcessName;
+                EnumWindows(delegate(IntPtr hWnd, IntPtr lParam)
                 {
-                    if (!IsWindowVisible(hWnd)) return true;
-                    if (GetWindow(hWnd, GW_OWNER) != IntPtr.Zero) return true;   // 跳过子窗口
-                    if (GetWindowTextLengthW(hWnd) == 0) return true;
-                    uint pid;
-                    GetWindowThreadProcessId(hWnd, out pid);
-                    if (pid == 0 || pid == (uint)current.Id) return true;
-                    Process p = Process.GetProcessById((int)pid);
-                    if (string.Equals(p.ProcessName, current.ProcessName, StringComparison.OrdinalIgnoreCase))
+                    try
                     {
-                        found = hWnd;
-                        return false;
+                        if (!IsWindowVisible(hWnd)) return true;
+                        if (GetWindow(hWnd, GW_OWNER) != IntPtr.Zero) return true;   // 跳过子窗口
+                        if (GetWindowTextLengthW(hWnd) == 0) return true;
+                        uint pid;
+                        GetWindowThreadProcessId(hWnd, out pid);
+                        if (pid == 0 || pid == (uint)currentId) return true;
+                        string name;
+                        using (Process p = Process.GetProcessById((int)pid))
+                        {
+                            name = p.ProcessName;
+                        }
+                        if (string.Equals(name, currentName, StringComparison.OrdinalIgnoreCase))
+                        {
+                            found = hWnd;
+                            return false;
+                        }
                     }
-                }
-                catch (Exception)
-                {
-                    // 无权访问的进程直接跳过
-                }
-                return true;
-            }, IntPtr.Zero);
+                    catch (Exception)
+                    {
+                        // 无权访问的进程直接跳过
+                    }
+                    return true;
+                }, IntPtr.Zero);
+            }
             return found;
         }
     }

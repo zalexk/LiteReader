@@ -25,11 +25,20 @@ namespace LiteReader.App
             {
                 int value = rounded ? DWMWCP_ROUND : DWMWCP_DONOTROUND;
                 int hr = DwmSetWindowAttribute(form.Handle, DWMWA_WINDOW_CORNER_PREFERENCE, ref value, sizeof(int));
-                if (hr != 0) _unsupported = true;
+                // 失败多半是窗口还没建好或系统版本不支持；不要一次失败就永久放弃，下次再试。
+                if (hr != 0) Diag.Log("rounded corners: hr=" + hr);
+            }
+            catch (EntryPointNotFoundException)
+            {
+                _unsupported = true;   // 系统根本没有这个 API
+            }
+            catch (DllNotFoundException)
+            {
+                _unsupported = true;
             }
             catch (Exception)
             {
-                _unsupported = true;
+                // 其它异常按瞬时失败处理，留给下次调用重试
             }
         }
 
