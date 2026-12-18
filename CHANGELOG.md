@@ -6,6 +6,8 @@
 
 ## [Unreleased]
 
+## [1.3.1] - 2026-12-18
+
 ### 修复
 
 - 首页「最近打开」的缩略图渲染完不释放文档，长时间停在首页会累积 PDFium 的内存与文件句柄；现在每张缩略图渲染后立即关闭文档。
@@ -14,6 +16,7 @@
 - 切换主题或边框后全局截图热键（`Ctrl+Q`）可能失效、窗口圆角不再出现；现在会按新句柄重新注册并重试圆角。
 - 浅色主题下顶部条按钮的悬停底色与最大化按钮会闪出深色方块；现在跟随主题取色。
 - 「关于」对话框与首页的快捷键提示统一走三语文案，`Ctrl+O` 不再显示成 `Ctrl O`；极长的提示条不再撑出屏幕。
+- 连续滚动模式下最小化窗口再恢复后会回到第一页，而不是原来的阅读位置；现在恢复后保持原来的滚动位置，单页模式仍保持原页。
 
 ## [1.3.0] - 2026-12-06
 
@@ -96,7 +99,8 @@
 - 全局快捷键在提权窗口前台时受 Windows UIPI 限制。
 - 数千页的大文档首次打开需要预扫描页面尺寸，可能耗时 1–3 秒。
 
-[Unreleased]: https://github.com/zalexk/LiteReader/compare/v1.3.0...HEAD
+[Unreleased]: https://github.com/zalexk/LiteReader/compare/v1.3.1...HEAD
+[1.3.1]: https://github.com/zalexk/LiteReader/releases/tag/v1.3.1
 [1.3.0]: https://github.com/zalexk/LiteReader/releases/tag/v1.3.0
 [1.2.0]: https://github.com/zalexk/LiteReader/releases/tag/v1.2.0
 [1.1.0]: https://github.com/zalexk/LiteReader/releases/tag/v1.1.0

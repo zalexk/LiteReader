@@ -6,6 +6,8 @@
 
 ## [Unreleased]
 
+## [1.3.1] - 2026-12-18
+
 ### 修正
 
 - 首頁「最近開啟」的縮圖渲染完不釋放文件，長時間停在首頁會累積 PDFium 的記憶體與檔案控制代碼；現在每張縮圖渲染後立即關閉文件。
@@ -14,6 +16,7 @@
 - 切換主題或邊框後全域截圖快速鍵（`Ctrl+Q`）可能失效、視窗圓角不再出現；現在會依新控制代碼重新註冊並重試圓角。
 - 淺色主題下頂端列按鈕的懸停底色與最大化按鈕會閃出深色方塊；現在跟隨主題取色。
 - 「關於」對話框與首頁的快速鍵提示統一走三語文案，`Ctrl+O` 不再顯示成 `Ctrl O`；過長的提示條不再撐出螢幕。
+- 連續捲動模式下最小化視窗再還原後會回到第一頁，而不是原本的閱讀位置；現在還原後保持原本的捲動位置，單頁模式仍保持原頁。
 
 ## [1.3.0] - 2026-12-06
 
@@ -85,7 +88,8 @@
 - 全域快速鍵在提高權限的視窗前景時受 Windows UIPI 限制。
 - 數千頁的大型文件首次開啟需要預掃頁面尺寸，可能耗時 1–3 秒。
 
-[Unreleased]: https://github.com/zalexk/LiteReader/compare/v1.3.0...HEAD
+[Unreleased]: https://github.com/zalexk/LiteReader/compare/v1.3.1...HEAD
+[1.3.1]: https://github.com/zalexk/LiteReader/releases/tag/v1.3.1
 [1.3.0]: https://github.com/zalexk/LiteReader/releases/tag/v1.3.0
 [1.2.0]: https://github.com/zalexk/LiteReader/releases/tag/v1.2.0
 [1.1.0]: https://github.com/zalexk/LiteReader/releases/tag/v1.1.0

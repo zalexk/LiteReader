@@ -6,6 +6,8 @@ This project follows [Semantic Versioning](https://semver.org/). The format is b
 
 ## [Unreleased]
 
+## [1.3.1] - 2026-12-18
+
 ### Fixed
 
 - Home thumbnails for recent files kept their document open, so lingering on the home screen accumulated PDFium memory and file handles; each thumbnail now closes its document right after rendering.
@@ -14,6 +16,7 @@ This project follows [Semantic Versioning](https://semver.org/). The format is b
 - The global screenshot hotkey (`Ctrl+Q`) could stop working and window rounding could stop appearing after switching theme or border mode; both are now re-registered and retried.
 - In the light theme, header button hover and the maximize button flashed a dark square; the color now follows the theme.
 - Shortcut hints in the About dialog and on the home screen now come from the shared localized strings (`Ctrl O` was shown instead of `Ctrl+O`), and very long toast messages no longer run off screen.
+- Minimizing the window in continuous scrolling mode and restoring it returned to the first page instead of the previous reading position; the scroll position is now preserved, and single-page mode still stays on the same page.
 
 ## [1.3.0] - 2026-12-06
 
@@ -85,7 +88,8 @@ The first open-source release.
 - Global hotkeys are limited by Windows UIPI while an elevated window is focused.
 - Large documents with thousands of pages need a page-size pre-scan on first open, which may take 1–3 seconds.
 
-[Unreleased]: https://github.com/zalexk/LiteReader/compare/v1.3.0...HEAD
+[Unreleased]: https://github.com/zalexk/LiteReader/compare/v1.3.1...HEAD
+[1.3.1]: https://github.com/zalexk/LiteReader/releases/tag/v1.3.1
 [1.3.0]: https://github.com/zalexk/LiteReader/releases/tag/v1.3.0
 [1.2.0]: https://github.com/zalexk/LiteReader/releases/tag/v1.2.0
 [1.1.0]: https://github.com/zalexk/LiteReader/releases/tag/v1.1.0
