@@ -315,6 +315,8 @@ namespace LiteReader
         private void UpdateLayout()
         {
             if (_engine == null || _cache == null) return; // 构造期间控件尺寸变化会先于引擎就绪
+            // 最小化时客户区是 0×0；不能让 1×1 的视口重算缩放并把连续阅读位置夹回第一页
+            if (WindowState == FormWindowState.Minimized || ClientSize.Width <= 0 || ClientSize.Height <= 0) return;
             _scale = DpiUtil.Scale;
             _layout.ViewportWidth = Math.Max(1, ClientSize.Width);
             _layout.ViewportHeight = Math.Max(1, ClientSize.Height);

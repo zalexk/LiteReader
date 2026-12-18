@@ -43,6 +43,7 @@ namespace LiteReaderTests
             Run("TestAspectResize", delegate { TestAspectResize(normal); });
             Run("TestRotated", delegate { TestRotated(rotated); });
             Run("TestPageMemory", delegate { TestPageMemory(normal); });
+            Run("TestMinimizeRestore", delegate { TestMinimizeRestore(normal); });
 
             if (_skipped > 0) Console.WriteLine("SKIPPED=" + _skipped);
             Console.WriteLine(_failures == 0 ? "ALL PASS" : "FAILURES=" + _failures);
@@ -318,6 +319,85 @@ namespace LiteReaderTests
                 Invoke(form, "CloseDocument");
                 setPage.Invoke(settings, new object[] { pdf, 0 });
                 settingsType.GetMethod("Save").Invoke(settings, null);
+                form.Close();
+                Pump(150);
+                form.Dispose();
+            }
+        }
+
+        /// <summary>最小化再恢复必须保留阅读位置：连续模式保留滚动，单页模式保留页码。</summary>
+        private static void TestMinimizeRestore(string pdf)
+        {
+            MainForm form = new MainForm(pdf, null);
+            form.Show();
+            Pump(500);
+            Settings settings = (Settings)Field(form, "_settings");
+            bool oldSingle = settings.SinglePageMode;
+            int oldPage = (int)Invoke(form, "CurrentPageIndex");
+            try
+            {
+                if (oldSingle)
+                {
+                    Invoke(form, "ToggleMode");
+                    Pump(300);
+                }
+                Invoke(form, "SetZoomPreset", 0);
+                Pump(200);
+                Invoke(form, "GoToPage", 1);
+                Pump(100);
+
+                object layout = Field(form, "_layout");
+                Type layoutType = layout.GetType();
+                FieldInfo scrollYField = layoutType.GetField("ScrollY", BindingFlags.Instance | BindingFlags.Public);
+                FieldInfo viewportHField = layoutType.GetField("ViewportHeight", BindingFlags.Instance | BindingFlags.Public);
+                scrollYField.SetValue(layout, (double)scrollYField.GetValue(layout) + DpiUtil.Px(23));
+                layoutType.GetMethod("ClampScroll").Invoke(layout, null);
+                form.Invalidate();
+                Pump(100);
+
+                double before = (double)scrollYField.GetValue(layout);
+                int beforePage = (int)Invoke(form, "CurrentPageIndex");
+                Check(beforePage > 0, "minimize: continuous reading starts below first page (page=" + beforePage + ")");
+
+                form.WindowState = FormWindowState.Minimized;
+                Pump(400);
+                Check(form.WindowState == FormWindowState.Minimized, "minimize: window entered minimized state");
+
+                form.WindowState = FormWindowState.Normal;
+                Pump(600);
+                Check(form.WindowState == FormWindowState.Normal, "minimize: window restored to normal state");
+                double after = (double)scrollYField.GetValue(layout);
+                int afterPage = (int)Invoke(form, "CurrentPageIndex");
+                Check(Math.Abs(after - before) <= 0.5,
+                    "minimize: scroll restored (" + before.ToString("F1", System.Globalization.CultureInfo.InvariantCulture) +
+                    " -> " + after.ToString("F1", System.Globalization.CultureInfo.InvariantCulture) + ")");
+                Check(afterPage == beforePage, "minimize: stayed on page " + beforePage + " (actual " + afterPage + ")");
+                Check((int)viewportHField.GetValue(layout) == form.ClientSize.Height,
+                    "minimize: viewport height matches restored client");
+
+                // 单页模式的位置由页码表示，不应受连续模式的滚动量影响
+                Invoke(form, "ToggleMode");
+                Pump(300);
+                Invoke(form, "GoToPage", 1);
+                Pump(150);
+                int beforeSingle = (int)Invoke(form, "CurrentPageIndex");
+                Check(beforeSingle > 0, "minimize: single-page reading starts below first page (page=" + beforeSingle + ")");
+
+                form.WindowState = FormWindowState.Minimized;
+                Pump(400);
+                form.WindowState = FormWindowState.Normal;
+                Pump(600);
+                int afterSingle = (int)Invoke(form, "CurrentPageIndex");
+                Check(afterSingle == beforeSingle,
+                    "minimize: single-page stayed on page " + beforeSingle + " (actual " + afterSingle + ")");
+            }
+            finally
+            {
+                if (form.WindowState == FormWindowState.Minimized) form.WindowState = FormWindowState.Normal;
+                if (!oldSingle && settings.SinglePageMode) Invoke(form, "ToggleMode");
+                if (oldSingle && !settings.SinglePageMode) Invoke(form, "ToggleMode");
+                // 关闭时会记住当前页；恢复测试前的页码，避免影响后续测试的起始位置
+                if ((int)Invoke(form, "CurrentPageIndex") != oldPage) Invoke(form, "GoToPage", oldPage);
                 form.Close();
                 Pump(150);
                 form.Dispose();
