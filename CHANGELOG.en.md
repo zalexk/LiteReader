@@ -10,6 +10,7 @@ This project follows [Semantic Versioning](https://semver.org/). The format is b
 
 - In single-page mode, turning from a landscape page (for example 4:3) to a portrait page (for example a 3:4 page rotated 90°) left the window at its old size with black bars on both sides; the window now reliably resizes to the current page ratio on page turns.
 - Rapidly opening another PDF could let late tile results from the previous document land in the new document's render cache, showing stale pages indefinitely; late tiles from an older document generation are now discarded.
+- With "follow page aspect" turned off but "lock aspect ratio" left on (the default), turning pages still resized the window; "follow page aspect" now controls only automatic resizing on page turns, while "lock aspect ratio" applies only to manual drag-resizing (locked to the current page's ratio).
 
 ## [1.3.1] - 2026-12-18
 

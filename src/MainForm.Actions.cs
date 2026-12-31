@@ -318,16 +318,19 @@ namespace LiteReader
         {
             if (!Visible || !IsHandleCreated) return;
             if (!_settings.SinglePageMode) return;
-            if (!_settings.FollowPageAspect && !_settings.LockAspect) return;
-            if (_fullscreen || WindowState != FormWindowState.Normal) return;
             if (_engine.PageCount <= 0) return;
 
             SizeF page = _engine.GetPageSize(_layout.SingleIndex);
             if (page.Width <= 0 || page.Height <= 0) return;
 
+            // 无论是否自动跟随改尺寸，都先同步当前页比例：
+            // 手动拖拽锁比例（HandleSizing / EnforceAspectRatio）始终按当前页比例算，而不是停在上一页。
             double ratio = page.Width / page.Height;
-            // 先更新 _aspectRatio：即使下方改尺寸触发 OnResize，EnforceAspectRatio 也只会用新比例。
             _aspectRatio = ratio;
+
+            if (!_settings.FollowPageAspect) return;
+            if (_fullscreen || WindowState != FormWindowState.Normal) return;
+
             _aspectFixes = 0;
             Size target = FitClientToRatio(ratio);
             if (Math.Abs(target.Width - Width) <= 1 && Math.Abs(target.Height - Height) <= 1)

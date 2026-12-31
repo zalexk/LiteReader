@@ -46,6 +46,7 @@ namespace LiteReaderTests
             Run("TestPageMemory", delegate { TestPageMemory(normal); });
             Run("TestMinimizeRestore", delegate { TestMinimizeRestore(normal); });
             Run("TestAspectPageTurn", delegate { TestAspectPageTurn(rotated); });
+            Run("TestFollowAspectToggle", delegate { TestFollowAspectToggle(rotated); });
             Run("TestTileGeneration", delegate { TestTileGeneration(normal, rotated); });
 
             if (_skipped > 0) Console.WriteLine("SKIPPED=" + _skipped);
@@ -593,6 +594,82 @@ namespace LiteReaderTests
                         screen.Height.ToString("F1", System.Globalization.CultureInfo.InvariantCulture),
                         form.ClientSize.Width, form.ClientSize.Height));
                 }
+            }
+            finally
+            {
+                settings.FollowPageAspect = oldFollow;
+                settings.LockAspect = oldLock;
+                if (!oldSingle && settings.SinglePageMode) Invoke(form, "ToggleMode");
+                if (oldSingle && !settings.SinglePageMode) Invoke(form, "ToggleMode");
+                if (form.WindowState != FormWindowState.Normal) form.WindowState = FormWindowState.Normal;
+                form.Close();
+                Pump(150);
+                form.Dispose();
+            }
+        }
+
+        /// <summary>关闭「比例跟随页面」后，即使「锁定窗口比例」开启，翻页也不改窗口尺寸；
+        /// 同时手动拖拽锁比例必须使用当前页比例，而不是停留在上一页。</summary>
+        private static void TestFollowAspectToggle(string pdf)
+        {
+            MainForm form = new MainForm(pdf, null);
+            form.Show();
+            Pump(500);
+            Settings settings = (Settings)Field(form, "_settings");
+            bool oldSingle = settings.SinglePageMode;
+            bool oldFollow = settings.FollowPageAspect;
+            bool oldLock = settings.LockAspect;
+            try
+            {
+                settings.LockAspect = true;
+                settings.FollowPageAspect = true;
+                if (!settings.SinglePageMode)
+                {
+                    Invoke(form, "ToggleMode");
+                    Pump(300);
+                }
+
+                // 先开跟随让窗口贴合第 1 页（4:3 横版），再关掉跟随翻到第 2 页（3:4 竖版）。
+                Invoke(form, "GoToPage", 3);
+                Pump(300);
+                Invoke(form, "GoToPage", 0);
+                Pump(450);
+                settings.FollowPageAspect = false;
+
+                int wBefore = form.ClientSize.Width;
+                int hBefore = form.ClientSize.Height;
+                Invoke(form, "GoToPage", 1);
+                Pump(500);
+                Check(Math.Abs(form.ClientSize.Width - wBefore) <= 2 &&
+                      Math.Abs(form.ClientSize.Height - hBefore) <= 2,
+                    string.Format("follow-aspect off: page turn keeps window size ({0}x{1} -> {2}x{3}, LockAspect=true)",
+                        wBefore, hBefore, form.ClientSize.Width, form.ClientSize.Height));
+
+                // 模拟手动拖动右边缘（WMSZ_RIGHT=2）。目标宽度必须高于 MinimumSize.Width（高 DPI 下最小宽会被放大），
+                // 取 3 的倍数使除以 3:4=0.75 后得到整数高度；若比例残留第 1 页 4:3，高度会明显偏小。
+                object engine = Field(form, "_engine");
+                SizeF pageSize = (SizeF)engine.GetType().GetMethod("GetPageSize").Invoke(engine, new object[] { 1 });
+                double pageRatio = pageSize.Width / pageSize.Height;
+                int targetCw = ((form.MinimumSize.Width + 120 + 2) / 3) * 3;
+                int expectedCh = (int)Math.Round(targetCw / pageRatio);
+                int frameW = form.Width - form.ClientSize.Width;
+                int frameH = form.Height - form.ClientSize.Height;
+                RECTL rc = new RECTL();
+                rc.Right = targetCw + frameW;
+                rc.Bottom = expectedCh + frameH;
+                SendMessage(form.Handle, WM_SIZING, (IntPtr)2, ref rc);
+                int lockedCw = rc.Right - rc.Left - frameW;
+                int lockedCh = rc.Bottom - rc.Top - frameH;
+                Check(Math.Abs(lockedCw - targetCw) <= 1 && Math.Abs(lockedCh - expectedCh) <= 2,
+                    string.Format("follow-aspect off + lock-aspect on: manual sizing locks current page ratio ({0}x{1}, expected {2}x{3})", lockedCw, lockedCh, targetCw, expectedCh));
+
+                // 重新打开「比例跟随页面」后，翻到第 3 页（4:3）应恢复自动贴合。
+                settings.FollowPageAspect = true;
+                Invoke(form, "GoToPage", 2);
+                Pump(500);
+                double clientRatio = form.ClientSize.Width / (double)form.ClientSize.Height;
+                Check(Math.Abs(clientRatio - (4.0 / 3.0)) < 0.04,
+                    "follow-aspect back on: page turn resizes to page ratio (" + clientRatio.ToString("F3", System.Globalization.CultureInfo.InvariantCulture) + ")");
             }
             finally
             {
