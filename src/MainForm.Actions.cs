@@ -100,6 +100,7 @@ namespace LiteReader
             _settings.AddRecent(path);
             _settings.Save();   // 立即落盘：即使随后异常退出，最近列表也不会丢
             ClearSelection();
+            unchecked { _docGeneration++; }
             _cache.Clear();
             _pending.Clear();
             _layout.PageSizes = _engine.PageSizesSnapshot;
@@ -138,6 +139,7 @@ namespace LiteReader
             _settings.Save();
             _layout.PageCount = 0;
             _layout.PageSizes = new SizeF[0];
+            unchecked { _docGeneration++; }
             _cache.Clear();
             _pending.Clear();
             ClearSelection();
@@ -324,17 +326,35 @@ namespace LiteReader
             if (page.Width <= 0 || page.Height <= 0) return;
 
             double ratio = page.Width / page.Height;
-            Size target = FitClientToRatio(ratio);
-            if (Math.Abs(target.Width - Width) <= 1 && Math.Abs(target.Height - Height) <= 1) return;
-
-            Rectangle work = Screen.FromControl(this).WorkingArea;
-            Width = target.Width;
-            Height = target.Height;
-            if (Right > work.Right) Left = Math.Max(work.Left, work.Right - Width);
-            if (Bottom > work.Bottom) Top = Math.Max(work.Top, work.Bottom - Height);
-            if (Left < work.Left) Left = work.Left;
-            if (Top < work.Top) Top = work.Top;
+            // 先更新 _aspectRatio：即使下方改尺寸触发 OnResize，EnforceAspectRatio 也只会用新比例。
             _aspectRatio = ratio;
+            _aspectFixes = 0;
+            Size target = FitClientToRatio(ratio);
+            if (Math.Abs(target.Width - Width) <= 1 && Math.Abs(target.Height - Height) <= 1)
+            {
+                _aspectLastClientW = ClientSize.Width;
+                _aspectLastClientH = ClientSize.Height;
+                return;
+            }
+
+            // 一次性改尺寸并在整个调整期间置 _applyingAspect，避免 Width/Height 分步赋值被
+            // EnforceAspectRatio 拿旧比例反算而互相抵消（例如 4:3 翻到竖版 3:4 窗口不变）。
+            _applyingAspect = true;
+            try
+            {
+                Size = target;
+                Rectangle work = Screen.FromControl(this).WorkingArea;
+                int left = Left, top = Top;
+                if (left + Width > work.Right) left = Math.Max(work.Left, work.Right - Width);
+                if (top + Height > work.Bottom) top = Math.Max(work.Top, work.Bottom - Height);
+                if (left < work.Left) left = work.Left;
+                if (top < work.Top) top = work.Top;
+                if (left != Left || top != Top) Location = new Point(left, top);
+            }
+            finally
+            {
+                _applyingAspect = false;
+            }
             _aspectLastClientW = ClientSize.Width;
             _aspectLastClientH = ClientSize.Height;
             Diag.Log(string.Format("aspect page={0:F1}x{1:F1} target={2}x{3} actual={4}x{5} client={6}x{7}",

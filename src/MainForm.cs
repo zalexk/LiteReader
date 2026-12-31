@@ -107,6 +107,8 @@ namespace LiteReader
         private string _docPath = "";
         private float _scale = 1f;
         private int _lastBucket = int.MinValue;
+        // 文档代次：每次成功打开或关闭文档时递增；只有当前代次的异步瓦片结果允许进缓存。
+        private long _docGeneration;
         private bool _suspendTiles;
         private bool _menuOpen;
         private bool _chromeVisible = true;
@@ -820,6 +822,7 @@ namespace LiteReader
             int destH = Math.Min(TileSize, devH - row * TileSize);
             double zoom = _layout.Zoom;
             TileRequest request = new TileRequest();
+            request.Generation = _docGeneration;
             request.Key = new TileKey(page, bucket, col, row);
             request.Page = page;
             request.Col = col;
@@ -901,6 +904,12 @@ namespace LiteReader
         {
             if (result == null || result.Request == null) return;
             if (IsDisposed)
+            {
+                if (result.Bitmap != null) result.Bitmap.Dispose();
+                return;
+            }
+            // 旧文档的迟到结果直接丢弃：既不能进新文档缓存，也不能清掉新文档同键瓦片的 pending 标记。
+            if (result.Request.Generation != _docGeneration)
             {
                 if (result.Bitmap != null) result.Bitmap.Dispose();
                 return;

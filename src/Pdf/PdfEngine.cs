@@ -10,6 +10,7 @@ namespace LiteReader.Pdf
 {
     internal sealed class TileRequest
     {
+        public long Generation = 0;   // 文档代次：切换/关闭文档时递增，用于丢弃迟到的旧文档瓦片
         public TileKey Key;
         public int Page;
         public int Col;

@@ -7,6 +7,7 @@ using System.Threading;
 using System.Windows.Forms;
 using LiteReader;
 using LiteReader.App;
+using LiteReader.Pdf;
 
 namespace LiteReaderTests
 {
@@ -44,6 +45,8 @@ namespace LiteReaderTests
             Run("TestRotated", delegate { TestRotated(rotated); });
             Run("TestPageMemory", delegate { TestPageMemory(normal); });
             Run("TestMinimizeRestore", delegate { TestMinimizeRestore(normal); });
+            Run("TestAspectPageTurn", delegate { TestAspectPageTurn(rotated); });
+            Run("TestTileGeneration", delegate { TestTileGeneration(normal, rotated); });
 
             if (_skipped > 0) Console.WriteLine("SKIPPED=" + _skipped);
             Console.WriteLine(_failures == 0 ? "ALL PASS" : "FAILURES=" + _failures);
@@ -539,6 +542,140 @@ namespace LiteReaderTests
             Check(Math.Abs(cw * 3 - ch * 4) <= 4, "aspect: 单页改尺寸被纠成页面比例（" + cw + "x" + ch + "）");
 
             form.Dispose();
+        }
+
+        /// <summary>单页模式跨不同宽高比翻页时，窗口客户区必须同步变成新页面比例（不留两侧黑边）。</summary>
+        private static void TestAspectPageTurn(string pdf)
+        {
+            MainForm form = new MainForm(pdf, null);
+            form.Show();
+            Pump(500);
+            Settings settings = (Settings)Field(form, "_settings");
+            bool oldSingle = settings.SinglePageMode;
+            bool oldFollow = settings.FollowPageAspect;
+            bool oldLock = settings.LockAspect;
+            try
+            {
+                settings.FollowPageAspect = true;
+                settings.LockAspect = true;
+                if (!settings.SinglePageMode)
+                {
+                    Invoke(form, "ToggleMode");
+                    Pump(300);
+                }
+                // 先跳到第 4 页再回第 1 页，避免 GoToPage(0) 因同页早退而不执行 ApplyPageAspect。
+                Invoke(form, "GoToPage", 3);
+                Pump(400);
+                Invoke(form, "GoToPage", 0);
+                Pump(450);
+
+                for (int page = 0; page < 4; page++)
+                {
+                    if (page > 0)
+                    {
+                        Invoke(form, "GoToPage", page);
+                        Pump(450);
+                    }
+                    object engine = Field(form, "_engine");
+                    SizeF pageSize = (SizeF)engine.GetType().GetMethod("GetPageSize").Invoke(engine, new object[] { page });
+                    double expectedRatio = pageSize.Width / pageSize.Height;
+                    double clientRatio = form.ClientSize.Width / (double)form.ClientSize.Height;
+                    Check(Math.Abs(clientRatio - expectedRatio) < 0.04,
+                        string.Format("aspect page-turn: page {0} client {1}x{2} ratio={3:F3} expected={4:F3}",
+                            page, form.ClientSize.Width, form.ClientSize.Height, clientRatio, expectedRatio));
+
+                    object layout = Field(form, "_layout");
+                    RectangleF screen = (RectangleF)layout.GetType().GetMethod("PageScreenRect").Invoke(layout, new object[] { page });
+                    bool fills = Math.Abs(screen.Width - form.ClientSize.Width) <= 8 &&
+                                 Math.Abs(screen.Height - form.ClientSize.Height) <= 8;
+                    Check(fills, string.Format("aspect page-turn: page {0} fills client (page={1}x{2} client={3}x{4})",
+                        page, screen.Width.ToString("F1", System.Globalization.CultureInfo.InvariantCulture),
+                        screen.Height.ToString("F1", System.Globalization.CultureInfo.InvariantCulture),
+                        form.ClientSize.Width, form.ClientSize.Height));
+                }
+            }
+            finally
+            {
+                settings.FollowPageAspect = oldFollow;
+                settings.LockAspect = oldLock;
+                if (!oldSingle && settings.SinglePageMode) Invoke(form, "ToggleMode");
+                if (oldSingle && !settings.SinglePageMode) Invoke(form, "ToggleMode");
+                if (form.WindowState != FormWindowState.Normal) form.WindowState = FormWindowState.Normal;
+                form.Close();
+                Pump(150);
+                form.Dispose();
+            }
+        }
+
+        /// <summary>切换或关闭文档后，旧代次的迟到瓦片不能进缓存、也不能清掉当前代次的 pending 标记。</summary>
+        private static void TestTileGeneration(string pdfA, string pdfB)
+        {
+            MainForm form = new MainForm(pdfA, null);
+            form.Show();
+            Pump(400);
+            Bitmap staleBitmap = null;
+            Bitmap freshBitmap = null;
+            try
+            {
+                long genA = (long)Field(form, "_docGeneration");
+
+                form.OpenDocument(pdfB);
+                Pump(100);
+                long genB = (long)Field(form, "_docGeneration");
+                Check(genB != genA, "tile generation: opening another document advances generation (" + genA + " -> " + genB + ")");
+
+                // 桶号必须在切文档之后取（打开新文档改窗口比例后 CurrentBucket 会变）；
+                // 列/行号用远离可视区域的值，避免与真实调度请求的瓦片撞上。
+                int bucketB = (int)Invoke(form, "CurrentBucket");
+                TileKey key = new TileKey(0, bucketB, 7, 9);
+                System.Collections.IDictionary pending = (System.Collections.IDictionary)Field(form, "_pending");
+                pending[key] = true;
+
+                TileRequest staleReq = new TileRequest();
+                staleReq.Generation = genA;
+                staleReq.Key = key;
+                staleReq.Page = 0; staleReq.Col = 7; staleReq.Row = 9;
+                staleBitmap = new Bitmap(16, 16);
+                TileResult staleResult = new TileResult();
+                staleResult.Request = staleReq;
+                staleResult.Bitmap = staleBitmap;
+                Invoke(form, "HandleTileReady", staleResult);
+
+                TileCache cache = (TileCache)Field(form, "_cache");
+                Bitmap cached;
+                bool staleCached = cache.TryGet(key, out cached);
+                bool pendingKept = pending.Contains(key);
+                Check(!staleCached, "tile generation: stale document tile rejected from cache");
+                Check(pendingKept, "tile generation: stale result does not clear current pending flag");
+                staleBitmap = null;   // 已被 HandleTileReady 释放，不再重复 Dispose
+
+                TileRequest freshReq = new TileRequest();
+                freshReq.Generation = genB;
+                freshReq.Key = key;
+                freshReq.Page = 0; freshReq.Col = 7; freshReq.Row = 9;
+                freshBitmap = new Bitmap(16, 16);
+                TileResult freshResult = new TileResult();
+                freshResult.Request = freshReq;
+                freshResult.Bitmap = freshBitmap;
+                Invoke(form, "HandleTileReady", freshResult);
+
+                bool freshCached = cache.TryGet(key, out cached) && ReferenceEquals(cached, freshBitmap) && !pending.Contains(key);
+                Check(freshCached, "tile generation: current document tile still accepted and clears pending");
+                if (freshCached) freshBitmap = null;   // 所有权已移交给缓存
+
+                long genBeforeClose = (long)Field(form, "_docGeneration");
+                Invoke(form, "CloseDocument");
+                long genAfterClose = (long)Field(form, "_docGeneration");
+                Check(genAfterClose != genBeforeClose, "tile generation: closing document advances generation");
+            }
+            finally
+            {
+                if (staleBitmap != null) staleBitmap.Dispose();
+                if (freshBitmap != null) freshBitmap.Dispose();
+                form.Close();
+                Pump(150);
+                form.Dispose();
+            }
         }
 
         /// <summary>菜单项可用状态：null=菜单项不存在（测试基础设施坏了），true/false=实际状态。</summary>

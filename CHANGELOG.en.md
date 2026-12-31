@@ -6,6 +6,11 @@ This project follows [Semantic Versioning](https://semver.org/). The format is b
 
 ## [Unreleased]
 
+### Fixed
+
+- In single-page mode, turning from a landscape page (for example 4:3) to a portrait page (for example a 3:4 page rotated 90°) left the window at its old size with black bars on both sides; the window now reliably resizes to the current page ratio on page turns.
+- Rapidly opening another PDF could let late tile results from the previous document land in the new document's render cache, showing stale pages indefinitely; late tiles from an older document generation are now discarded.
+
 ## [1.3.1] - 2026-12-18
 
 ### Fixed
