@@ -88,7 +88,7 @@ namespace LiteReader
                 string path = _settings.Recent[i];
                 if (string.IsNullOrEmpty(path)) continue;
                 string label = Path.GetFileName(path);
-                ToolStripMenuItem entry = MenuItem(label, delegate { OpenDocument(path); });
+                ToolStripMenuItem entry = MenuItem(label, delegate { OpenRecentEntry(path); });
                 entry.ToolTipText = path;
                 recent.DropDownItems.Add(entry);
                 anyRecent = true;

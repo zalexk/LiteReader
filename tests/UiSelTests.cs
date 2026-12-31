@@ -1,6 +1,8 @@
 using System;
 using System.Collections;
+using System.Collections.Generic;
 using System.Drawing;
+using System.IO;
 using System.Reflection;
 using System.Runtime.InteropServices;
 using System.Threading;
@@ -48,6 +50,7 @@ namespace LiteReaderTests
             Run("TestAspectPageTurn", delegate { TestAspectPageTurn(rotated); });
             Run("TestFollowAspectToggle", delegate { TestFollowAspectToggle(rotated); });
             Run("TestTileGeneration", delegate { TestTileGeneration(normal, rotated); });
+            Run("TestRecentMissing", delegate { TestRecentMissing(normal); });
 
             if (_skipped > 0) Console.WriteLine("SKIPPED=" + _skipped);
             Console.WriteLine(_failures == 0 ? "ALL PASS" : "FAILURES=" + _failures);
@@ -805,6 +808,55 @@ namespace LiteReaderTests
 
         [DllImport("user32.dll")]
         private static extern bool SetWindowPos(IntPtr hWnd, IntPtr after, int x, int y, int cx, int cy, int flags);
+
+        private static void TestRecentMissing(string normal)
+        {
+            MainForm form = new MainForm(null, null);
+            form.Show();
+            Pump(200);
+            object settings = Field(form, "_settings");
+            System.Collections.IList recent = (System.Collections.IList)settings.GetType().GetField("Recent").GetValue(settings);
+            List<string> backup = new List<string>();
+            foreach (object item in recent) backup.Add((string)item);
+
+            try
+            {
+                string missing = Path.Combine(Path.GetTempPath(),
+                    "litereader-missing-" + Guid.NewGuid().ToString("N") + ".pdf");
+                recent.Insert(0, missing);
+                recent.Insert(0, normal);
+                Invoke(form, "LayoutHome");
+
+                IList rows = (IList)Field(form, "_homeRows");
+                Check(rows.Count >= 2, "recent home rows built with missing entry (count=" + rows.Count + ")");
+
+                string missingLabel = UiStrings.S(UiString.HomeRecentMissing);
+                string prompt = UiStrings.F(UiString.RecentMissingPrompt, missing);
+                Check(!string.IsNullOrEmpty(missingLabel) && missingLabel != "HomeRecentMissing",
+                    "missing label localized: " + missingLabel);
+                Check(prompt.Contains(missing) && prompt != "RecentMissingPrompt",
+                    "missing prompt includes full path and is localized");
+
+                bool removedMissing = (bool)Invoke(form, "RemoveRecentPath", missing);
+                Check(removedMissing && !recent.Contains(missing), "missing path removed via RemoveRecentPath");
+                bool removedAgain = (bool)Invoke(form, "RemoveRecentPath", missing);
+                Check(!removedAgain, "removing missing path twice returns false");
+
+                Invoke(form, "OpenRecentEntry", normal);
+                Pump(300);
+                object engine = Field(form, "_engine");
+                int pages = (int)engine.GetType().GetProperty("PageCount").GetValue(engine, null);
+                Check(pages > 0, "OpenRecentEntry still opens existing document (pages=" + pages + ")");
+            }
+            finally
+            {
+                recent.Clear();
+                foreach (string p in backup) recent.Add(p);
+                settings.GetType().GetMethod("Save").Invoke(settings, null);
+                form.Close();
+                form.Dispose();
+            }
+        }
 
         private static void Pump(int milliseconds)
         {

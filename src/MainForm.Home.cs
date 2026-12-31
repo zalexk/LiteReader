@@ -373,6 +373,7 @@ namespace LiteReader
             {
                 HomeRow row = _homeRows[i];
                 bool hover = i == _homeHoverRow;
+                bool missing = !File.Exists(row.FilePath);
 
                 if (hover)
                 {
@@ -400,11 +401,17 @@ namespace LiteReader
                 int textTop = row.Bounds.Y + (row.Bounds.Height - nameHeight - pathHeight) / 2;
 
                 TextRenderer.DrawText(g, SafeFileName(row.FilePath), _homeNameFont,
-                    new Rectangle(textLeft, textTop, textWidth, nameHeight), TextColor,
+                    new Rectangle(textLeft, textTop, textWidth, nameHeight), missing ? DimTextColor : TextColor,
                     TextFormatFlags.Left | TextFormatFlags.VerticalCenter | TextFormatFlags.EndEllipsis |
                     TextFormatFlags.NoPrefix | TextFormatFlags.NoPadding | TextFormatFlags.SingleLine);
-                TextRenderer.DrawText(g, SafeDirectory(row.FilePath), _homePathFont,
-                    new Rectangle(textLeft, textTop + nameHeight, textWidth, pathHeight), DimTextColor,
+                string pathLine = missing
+                    ? UiStrings.S(UiString.HomeRecentMissing) + " · " + SafeDirectory(row.FilePath)
+                    : SafeDirectory(row.FilePath);
+                Color pathColor = missing
+                    ? (Dark ? Color.FromArgb(224, 166, 82) : Color.FromArgb(176, 110, 20))
+                    : DimTextColor;
+                TextRenderer.DrawText(g, pathLine, _homePathFont,
+                    new Rectangle(textLeft, textTop + nameHeight, textWidth, pathHeight), pathColor,
                     TextFormatFlags.Left | TextFormatFlags.VerticalCenter | TextFormatFlags.PathEllipsis |
                     TextFormatFlags.NoPrefix | TextFormatFlags.NoPadding | TextFormatFlags.SingleLine);
 
@@ -593,7 +600,7 @@ namespace LiteReader
                 }
                 else
                 {
-                    OpenDocument(item.FilePath);
+                    OpenRecentEntry(item.FilePath);
                 }
                 return true;
             }
@@ -622,6 +629,37 @@ namespace LiteReader
             _homeScrollX = _homeScrollDragValue + (location.X - _homeScrollDragStart) * range / track;
             ClampHomeScroll();
             Invalidate();
+        }
+
+        // 最近打开入口专用：文件已被删除/移动时给出明确弹窗，避免底部 1.8 秒 Toast 被忽略而误以为无反应。
+        private void OpenRecentEntry(string path)
+        {
+            if (string.IsNullOrEmpty(path)) return;
+            if (!File.Exists(path))
+            {
+                DialogResult choice = MessageBox.Show(this,
+                    UiStrings.F(UiString.RecentMissingPrompt, path),
+                    "LiteReader", MessageBoxButtons.YesNo, MessageBoxIcon.Warning);
+                if (choice == DialogResult.Yes) RemoveRecentPath(path);
+                return;
+            }
+            OpenDocument(path);
+        }
+
+        private bool RemoveRecentPath(string path)
+        {
+            int index = _settings.Recent.FindIndex(delegate(string p)
+            {
+                return string.Equals(p, path, StringComparison.OrdinalIgnoreCase);
+            });
+            if (index < 0) return false;
+            _settings.Recent.RemoveAt(index);
+            _settings.Save();
+            _homeHoverRow = -1;
+            _homeHoverDelete = false;
+            LayoutHome();
+            Invalidate();
+            return true;
         }
 
         private void RemoveRecent(int index)

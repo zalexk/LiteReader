@@ -66,6 +66,8 @@ namespace LiteReader.App
         HomeRecentError,
         HomeDropHint,
         RecentRemoved,
+        HomeRecentMissing,
+        RecentMissingPrompt,
 
         // ---- 右键菜单 ----
         MenuOpen,
@@ -256,6 +258,11 @@ namespace LiteReader.App
             Add(UiString.HomeRecentError, "最近打开记录暂时无法显示", "最近開啟記錄暫時無法顯示", "Recent files can't be shown right now");
             Add(UiString.HomeDropHint, "松开以打开 PDF", "放開以開啟 PDF", "Release to open the PDF");
             Add(UiString.RecentRemoved, "已从最近打开中移除：{0}", "已從最近開啟中移除：{0}", "Removed from recent: {0}");
+            Add(UiString.HomeRecentMissing, "已删除或移动", "已刪除或移動", "Deleted or moved");
+            Add(UiString.RecentMissingPrompt,
+                "文件已被删除或移动，无法打开：\n{0}\n\n是否从「最近打开」中移除该记录？",
+                "檔案已被刪除或移動，無法開啟：\n{0}\n\n是否要從「最近開啟」中移除該記錄？",
+                "This file has been deleted or moved and can't be opened:\n{0}\n\nRemove it from Recent files?");
 
             // ---------------- 右键菜单 ----------------
             Add(UiString.MenuOpen, "打开…    Ctrl+O", "開啟…    Ctrl+O", "Open…    Ctrl+O");
